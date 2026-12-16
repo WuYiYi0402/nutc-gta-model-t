@@ -1,5 +1,11 @@
+import { signals, walker } from './traffic.js';
+import { platforms } from './transitPlan.js';
+import { bridge } from './footbridge.js';
+import { avenue } from './avenue.js';
+import { curbside } from './curbside.js';
 import {
   T,
+  withSeed,
   V,
   PI,
   TAU,
@@ -22,16 +28,16 @@ import {
   pick,
 } from './kit.js';
 import { lights, scooter, tree } from './scenery.js';
-import { crossings, medians, stops, yucaiX } from './streetPlan.js';
+import { crossings, medians, yucaiX } from './streetPlan.js';
 import { shopfronts } from './shopfronts.js';
 
 const warm = 0xe1ded0,
   iron = 0x495053,
   chrome = 0xa8afab,
   gold = 0xe2a52c;
-function asphalt() {
+function asphalt(inner = false) {
   const map = canvas(1024, 1024, (c, w, h) => {
-    c.fillStyle = '#52555b';
+    c.fillStyle = inner ? '#797671' : '#66686a';
     c.fillRect(0, 0, w, h);
     for (let i = 0; i < 320; i++) {
       const y = rand(0, h);
@@ -62,7 +68,14 @@ function asphalt() {
       c.lineWidth = rand(0.6, 1.45);
       c.stroke();
     }
-    grain(c, w, h, 42);
+    for (let i = 0; i < 3; i++) {
+      const y = [138, 511, 908][i];
+      c.fillStyle = '#20211e27';
+      c.fillRect(0, y, w, 1.3);
+      c.fillStyle = '#e4e4d416';
+      c.fillRect(0, y + 1.3, w, 1);
+    }
+    grain(c, w, h, inner ? 21 : 25);
   });
   return mapped(map, 23, 1.23);
 }
@@ -116,9 +129,10 @@ function lanes(g) {
     [-57.17, 4.95],
     [29.8, 4.29],
     [62.28, 4.81],
-    [99.7, 5.18],
+    [94.48, 6.16],
     [180, 9.98],
   ]) {
+    if (x === yucaiX) continue;
     flat(g, x, 0.041, 38.06, w, 23.51, 0x5e6061);
     flat(g, x, 0.048, 29.93, w - 0.23, 0.294, paint);
     for (const s of [-1, 1]) flat(g, x + s * (w / 2 - 0.217), 0.046, 39.26, 0.157, 18.29, 0xa74038);
@@ -135,7 +149,15 @@ function lanes(g) {
       [8, 96],
       [105, 168],
     ]) {
-      flat(g, (start + end) / 2, 0.05, 17 + 0.146 * s, end - start, 0.109, 0xeab349);
+      // Leave the median gaps free of paint and preserve the double
+      // yellow line only on the stretches without a raised divider.
+      let from = start;
+      for (const [a, b] of medians) {
+        if (b <= from || a >= end) continue;
+        if (a > from) flat(g, (from + a) / 2, 0.05, 17 + 0.146 * s, a - from, 0.109, 0xeab349);
+        from = b;
+      }
+      if (from < end) flat(g, (from + end) / 2, 0.05, 17 + 0.146 * s, end - from, 0.109, 0xeab349);
     }
     for (const x of [-149, -91, -45, 34, 79, 129]) {
       for (const v of [1.984, 5.516]) flat(g, x, 0.053, 17 + s * v, 3.86, 1.029, arrow, s < 0 ? PI : 0);
@@ -149,12 +171,7 @@ function lanes(g) {
       flat(g, x - 3.653 * s, 0.052, 17 + s * 4.858, 0.357, 9.493, paint);
     }
   }
-  for (const [x, s] of [
-    [-56, -1],
-    [56, -1],
-    [-46, 1],
-    [49, 1],
-  ]) {
+  for (const [x, s] of [...platforms.map((p) => [p.bay, p.dir])]) {
     const z = 17 + s * 8.918;
     flat(g, x, 0.056, z, 8.137, 1.379, bayText, s > 0 ? 0 : PI);
     for (const k of [-1, 1]) {
@@ -164,6 +181,89 @@ function lanes(g) {
     for (let i = -4; i <= 4; i++) flat(g, x + i * 2.43, 0.052, z - s * 1.41, 1.369, 0.099, paint);
   }
 }
+// Green underpaint at the two campus crossings and the two-stage turn
+// pocket at the mouth of Yucai are visible in the Sanmin Street View.
+function junction(g) {
+  const green = withSeed(207, () => mapped(tile('#468a78', '#297a72', 0, 0, 34), 1, 4));
+  for (const x of crossings.slice(1, 3)) flat(g, x, 0.048, 17.005, 4.101, 20.04, green);
+  const paint = 0xe9e7de;
+  const pocket = withSeed(211, () =>
+    marking((c, w, h) => {
+      c.font = 'bold 95px ' + font;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('機慢車待轉區', w / 2, h / 2, w * 0.94);
+    }, 3.84)
+  );
+  const patch = group(g, -6.709, 0, 24.82, PI);
+  for (const s of [-1, 1]) {
+    flat(patch, s * 5.41, 0.062, 0, 0.148, 4.316, paint);
+    flat(patch, 0, 0.064, s * 2.16, 10.947, 0.132, paint);
+  }
+  flat(patch, 0, 0.061, 0, 1.159, 0.134, paint);
+  flat(patch, 0, 0.067, 0, 0.123, 4.188, paint);
+  flat(patch, -2.673, 0.065, 0.055, 3.913, 1.134, pocket);
+  for (const [x, angle] of [
+    [-13.699, 0.398],
+    [-0.616, -0.437],
+  ]) {
+    flat(g, x, 0.064, 26.984, 0.133, 5.069, paint, angle);
+  }
+  for (const s of [-1, 1]) {
+    const x = yucaiX + s * 6.568;
+    for (let j = 0; j < 8; j++) {
+      const a = ((j + 0.5) * PI) / 16;
+      flat(
+        g,
+        x - s * 1.074 * Math.cos(a),
+        0.081,
+        28.37 - 1.074 * Math.sin(a),
+        0.154,
+        0.244,
+        0xab352c,
+        -s * a
+      );
+    }
+  }
+  for (let j = 0; j < 8; j++) flat(g, yucaiX + (j - 3.5) * 1.305, 0.067, 30.873, 0.678, 2.72, paint);
+  const twoWay = withSeed(214, () =>
+    marking((c, w, h) => {
+      c.strokeStyle = '#f7f4e7';
+      c.lineWidth = 15;
+      c.lineJoin = 'round';
+      for (const s of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(w / 2, 26);
+        c.lineTo(w / 2, h * 0.38);
+        c.lineTo(w / 2 + s * 92, h * 0.69);
+        c.lineTo(w / 2 + s * 176, h * 0.69);
+        c.stroke();
+        c.beginPath();
+        c.moveTo(w / 2 + s * 159, h * 0.427);
+        c.lineTo(w / 2 + s * 241, h * 0.69);
+        c.lineTo(w / 2 + s * 159, h * 0.932);
+        c.closePath();
+        c.fill();
+      }
+    }, 2.39)
+  );
+  flat(patch, 2.673, 0.067, 0, 3.72, 2.156, twoWay);
+  const text = label('禁 行 機 車', null, '#ffbc43', 4.944, { scale: 0.879, width: 768 });
+  for (const s of [-1, 1]) {
+    const x = s === 1 ? -32.14 : 20.56;
+    flat(g, x, 0.063, 17 + s * 2.186, 7.681, 1.49, text, s === 1 ? PI : 0);
+  }
+  for (const [x, z] of [
+    [-10.991, 18.941],
+    [-3.048, 22.871],
+    [8.948, 12.968],
+  ]) {
+    cyl(g, x, 0.057, z, 0.374, 0.374, 0.021, 0x403f40, 28);
+    cyl(g, x, 0.071, z, 0.331, 0.331, 0.016, 0x626060, 24);
+    for (let j = -3; j <= 3; j++) box(g, x, 0.086, z + j * 0.073, 0.451, 0.013, 0.021, 0x404341);
+  }
+}
+
 function pavements(g) {
   const paver = tile('#b5a396', '#675e5672', 12, 12, 32);
   const kerb = mapped(tile('#868683', '#69686188', 16, 1, 35), 4, 1);
@@ -190,8 +290,8 @@ function pavements(g) {
         [-54.65, -16.14],
         [-4.18, 27.6],
         [31.94, 59.88],
-        [64.68, 97.1],
-        [102.3, 175],
+        [64.68, 91.4],
+        [97.56, 175],
         [185, 204],
       ],
     ],
@@ -216,6 +316,16 @@ function pavements(g) {
       for (let i = -1; i <= 1; i++) flat(g, x + i * 1.093, 0.079, zz, 1.075, 0.413, tactile);
     }
   }
+  for (const [a, b] of [
+    [9.16, 23.7],
+    [82.614, 91.527],
+    [-98, -83.19],
+    [104, 114],
+    [152, 167.938],
+  ]) {
+    for (const side of [-1, 1]) flat(g, (a + b) * 0.5, 0.069, 26.046 + side * 1.085, b - a, 0.078, warm);
+    for (const x of [a, b]) flat(g, x, 0.069, 26.046, 0.071, 2.238, warm);
+  }
   for (const x of [-92, -64, -29, 35, 78, 123]) {
     const z = x < 0 ? 23.684 : 11.693;
     cyl(g, x, 0.054, z, 0.419, 0.419, 0.019, 0x333739, 22);
@@ -224,26 +334,87 @@ function pavements(g) {
       box(g, x, 0.074, z + 0.059 * i, 2 * Math.sqrt(0.116 - (0.059 * i) ** 2), 0.008, 0.019, 0x333638);
   }
 }
+// The Sanmin resurfacing photos show a shallow notch and two rings between
+// square steel uprights. Keep the thin inserts on a single cut-out panel.
+const railing = mat(0xffffff, {
+  side: T.DoubleSide,
+  alphaTest: 0.38,
+  map: canvas(512, 200, (c) => {
+    c.strokeStyle = '#d8d3c6';
+    c.lineWidth = 6;
+    for (const x of [143, 369]) {
+      c.beginPath();
+      c.arc(x, 121, 43, 0, TAU);
+      c.stroke();
+    }
+    for (const x of [29, 483]) {
+      c.fillStyle = '#c6c7c2';
+      c.fillRect(x - 5, 0, 10, 200);
+    }
+  }),
+});
+function medianLamp(g, x, obstacle) {
+  const b = group(g, x, 0, 17, PI / 2);
+  cyl(b, 0, 4.87, 0, 0.076, 0.142, 9.314, 0xdcdad2, 10);
+  cyl(b, 0, 1.13, 0, 0.217, 0.259, 1.798, 0x92958b, 10);
+  for (const s of [-1, 1]) {
+    const curve = [
+      [0, 7.632],
+      [0.757, 8.271],
+      [1.625, 8.903],
+      [2.401, 9.281],
+      [3.195, 9.41],
+      [4.139, 9.412],
+    ];
+    for (let i = 1; i < curve.length; i++) {
+      const [x, y] = curve[i - 1],
+        [u, v] = curve[i];
+      beam(b, V(s * x, y, 0), V(s * u, v, 0), 0.063, warm);
+    }
+    beam(b, V(0, 9.14, 0), V(s * 1.59, 8.871, 0), 0.039, warm);
+    ball(b, s * 4.306, 9.408, 0, 0.598, 0.141, 0.218, 0x878b83, 10);
+    box(b, s * 4.316, 9.31, 0, 0.811, 0.055, 0.303, lights);
+  }
+  obstacle(x, 17, 0.443, 0.443, 9.51);
+}
 function islands(g, obstacle) {
   for (const [start, end] of medians) {
     const w = end - start,
       x = (start + end) / 2;
-    box(g, x, 0.131, 17, w - 0.58, 0.262, 0.764, 0x54504b);
-    obstacle(x, 17, w, 0.77, 0.275);
-    box(g, x, 0.265, 17, w - 0.76, 0.026, 0.374, 0x8f8a7e);
-    const n = Math.floor((w - 0.536) / 0.812),
-      step = (w - 0.536) / n;
-    for (let i = 0; i < n; i++) {
-      const at = start + 0.268 + (i + 0.5) * step;
-      box(g, at, 0.144, 17, step - 0.014, 0.272, 0.789, i % 2 === 0 ? 0x353335 : 0xe4ab47);
+    box(g, x, 0.122, 17, w - 0.61, 0.244, 0.754, 0x847f76);
+    obstacle(x, 17, w, 0.77, 1.063);
+    for (const s of [-1, 1]) flat(g, x, 0.054, 17 + s * 0.558, w + 0.16, 0.106, 0xe5b039);
+    const len = w - 4.477,
+      count = Math.round(len / 2.346),
+      step = len / count;
+    box(g, x, 0.606, 17, len, 0.063, 0.059, chrome);
+    for (let i = 0; i <= count; i++) {
+      const u = x - len / 2 + i * step;
+      box(g, u, 0.659, 17, 0.066, 0.854, 0.069, chrome);
+      box(g, u, 0.26, 17, 0.153, 0.066, 0.143, iron);
+      if (i === count) continue;
+      panel(g, u + step * 0.5, 0.665, 17, step, 0.828, railing);
+      for (const s of [-1, 1]) {
+        const root = u + step * (s > 0 ? 1 : 0);
+        box(g, root - s * 0.138, 1.067, 17, 0.282, 0.061, 0.076, chrome);
+        box(g, root - s * 0.411, 0.945, 17, 0.401, 0.062, 0.075, chrome).rotation.z = s * 0.69;
+      }
+      box(g, u + step * 0.5, 0.822, 17, step - 1.102, 0.062, 0.075, chrome);
     }
+    for (const xx of [x - step * Math.floor(count * 0.36), x, x + step * Math.floor(count * 0.36)])
+      medianLamp(g, xx, obstacle);
     for (const s of [-1, 1]) {
       const xx = s === 1 ? start : end;
       cyl(g, xx + s * 0.316, 0.154, 17, 0.391, 0.43, 0.274, 0x383837, 14);
       box(g, xx + s * 1.148, 0.463, 17, 1.5, 0.36, 0.712, 0xaba497);
-      for (const t of [-1, 1]) box(g, xx + s * 1.143, 0.47, 17 + t * 0.362, 1.442, 0.13, 0.02, gold);
+      for (const t of [-1, 1]) {
+        box(g, xx + s * 1.149, 0.441, 17 + t * 0.362, 1.481, 0.26, 0.026, 0x332f2b);
+        for (let i = 0; i < 4; i++)
+          box(g, xx + s * (0.587 + i * 0.369), 0.441, 17 + t * 0.38, 0.182, 0.286, 0.019, gold).rotation.z =
+            0.474;
+      }
       cyl(g, xx + s * 1.086, 0.698, 17, 0.117, 0.117, 0.153, 0xedb138, 10);
-      if (Math.abs(xx) < 24) continue;
+
       cyl(g, xx + s * 2.15, 1.4, 17, 0.048, 0.068, 2.38, iron, 8);
       const sign = group(g, xx + s * 2.15, 2.436, 17, (-s * PI) / 2);
       cyl(sign, 0, 0, 0, 0.434, 0.434, 0.078, warm, 20).rotation.x = PI / 2;
@@ -265,19 +436,57 @@ function signal(g, x, z, s, obstacle) {
   const b = group(g, x, 0, z, s > 0 ? 0 : PI);
   striped(b, 0, 0, 6.491);
   obstacle(x, z, 0.358, 0.358, 6.5);
+  // A second arm spans the mouth of Yucai Street. Keep the existing
+  // mast and the pedestrian signal at the edge of the arcade.
+  if (x === 1.39) {
+    const reverse = group(b, 5.694, 5.61, -0.091, PI);
+    panel(
+      reverse,
+      0,
+      0,
+      0,
+      2.545,
+      0.788,
+      label('三 民 路 三 段', '#137359', '#f4f2df', 3.35, {
+        sub: 'Sanmin Rd. Sec. 3',
+        width: 512,
+        scale: 0.524,
+      })
+    );
+    beam(b, V(0, 5.498, 0), V(1.186, 6.248, 0), 0.088, chrome);
+    beam(b, V(1.186, 6.248, 0), V(9.114, 6.248, 0), 0.077, chrome);
+    beam(b, V(0, 6.388, 0), V(5.737, 6.248, 0), 0.037, warm);
+    for (const u of [4.642, 6.74, 7.785, 8.946]) box(b, u, 6.036, 0, 0.058, 0.476, 0.064, iron);
+    box(b, 5.694, 5.612, 0, 2.616, 0.82, 0.136, 0xe6ede7);
+    panel(
+      b,
+      5.694,
+      5.612,
+      0.074,
+      2.562,
+      0.767,
+      label('育 才 街', '#187559', '#fcfff7', 3.365, { sub: 'Yucai St.', width: 512, scale: 0.612 })
+    );
+    box(b, 8.361, 5.559, 0, 1.863, 0.676, 0.474, 0x25292b);
+    for (let j = 0; j < 3; j++) {
+      const u = 7.786 + j * 0.575;
+      cyl(b, u, 5.562, 0.244, 0.209, 0.209, 0.05, [0xeb3c2d, 0x725328, 0x254438][j], 18).rotation.x = PI / 2;
+      box(b, u, 5.837, 0.315, 0.463, 0.055, 0.287, iron);
+    }
+  }
   const arm = group(b, 0, 0, 0, PI / 2);
   beam(arm, V(0, 5.772, 0), V(-5.26, 5.772, 0), 0.064, iron);
   beam(arm, V(0, 6.359, 0), V(-4.227, 5.772, 0), 0.035, iron);
   for (const k of [-1, 1]) box(arm, -4.16 + k * 0.59, 5.611, 0, 0.062, 0.439, 0.066, iron);
   box(arm, -4.16, 5.267, 0, 1.714, 0.591, 0.454, 0x282d2d);
-  for (const [i, c] of [0xf3332c, 0x5c4726, 0x173f3c].entries()) {
+  for (const [i, c] of signals.entries()) {
     const x = -4.702 + 0.546 * i;
     cyl(arm, x, 5.271, 0.244, 0.192, 0.192, 0.07, c, 18).rotation.x = PI / 2;
     box(arm, x, 5.508, 0.31, 0.424, 0.05, 0.261, iron);
   }
   box(b, 0, 2.694, 0.196, 0.466, 0.916, 0.305, 0x252b2d);
   const walk = group(b, 0, 2.495, 0.364);
-  cyl(walk, 0, 0.132, 0, 0.044, 0.044, 0.027, 0x63dc8b, 10).rotation.x = PI / 2;
+  cyl(walk, 0, 0.132, 0, 0.044, 0.044, 0.027, walker, 10).rotation.x = PI / 2;
   for (const [a, y, x2, y2] of [
     [0, 0.065, -0.027, -0.03],
     [0, 0.042, -0.114, -0.036],
@@ -285,7 +494,7 @@ function signal(g, x, z, s, obstacle) {
     [-0.03, -0.018, -0.11, -0.16],
     [-0.03, -0.022, 0.108, -0.156],
   ])
-    beam(walk, V(a, y, 0), V(x2, y2, 0), 0.019, 0x63dc8b);
+    beam(walk, V(a, y, 0), V(x2, y2, 0), 0.019, walker);
   panel(
     b,
     0,
@@ -293,9 +502,9 @@ function signal(g, x, z, s, obstacle) {
     0.363,
     0.386,
     0.308,
-    label('45', '#161b20', '#ff7d3b', 1.29, { scale: 0.881, width: 96, glow: 0.59 })
+    label('行人', '#161b20', '#ff7d3b', 1.29, { scale: 0.881, width: 96, glow: 0.59 })
   );
-  if (Math.abs(x) < 24) {
+  if (Math.abs(x) < 24 && x !== 1.39) {
     const title = s > 0 ? '三民路三段' : '育才街';
     const w = s > 0 ? 2.96 : 2.39;
     box(b, 0, 4.694, 0, w, 0.711, 0.132, 0xf1efe3);
@@ -343,7 +552,7 @@ const timetable = mat(0xffffff, {
       c.fillRect(x, 52, 110, 26);
       c.fillStyle = '#fff';
       c.font = 'bold 20px Arial';
-      c.fillText(['  1', '  9', '15', '26'][j], x + 5, 72);
+      c.fillText(['  6', '12', '15', '26'][j], x + 5, 72);
       c.fillStyle = '#697576';
       for (let k = 0; k < 16; k++) {
         c.fillRect(x + 30, 91 + k * 14, rand(38, 77), 3);
@@ -360,7 +569,9 @@ const timetable = mat(0xffffff, {
 });
 function shelter(g, x, z, s, obstacle) {
   const b = group(g, x, 0, z, s > 0 ? 0 : PI);
-  flat(b, 0, 0.071, 0, 6.789, 2.47, mapped(tile('#baa590', '#806b566a', 12, 5, 24)));
+  for (let i = 0; i < 17; i++)
+    for (let j = 0; j < 6; j++)
+      flat(b, (i - 8) * 0.417, 0.076, (j - 2.5) * 0.417, 0.412, 0.412, (i + j) % 2 ? 0xd5c5ad : 0xb07f6e);
   box(b, 0, 1.277, -0.649, 4.71, 1.552, 0.097, 0x838988);
   for (let j = -1; j < 2; j++) {
     panel(b, j * 1.506, 1.25, -0.592, 1.393, 1.307, timetable);
@@ -395,7 +606,7 @@ function shelter(g, x, z, s, obstacle) {
     panel(b, 2.85 + a * 0.123, 1.495, 0, 1.078, 1.558, timetable, (a * PI) / 2);
     for (let j = 0; j < 4; j++) box(b, 2.85 + a * 0.126, 0.39 + 0.065 * j, 0, 0.027, 0.027, 0.99, iron);
   }
-  for (const k of [4.33, 7.79, 11.28]) {
+  for (const k of [2.48]) {
     const at = -k;
     for (const u of [-1, 1]) cyl(b, at, 0.991, u * 0.649, 0.035, 0.049, 1.939, chrome);
     box(b, at, 1.17, 0, 0.118, 1.512, 1.437, 0x777e7c);
@@ -409,93 +620,16 @@ function shelter(g, x, z, s, obstacle) {
   obstacle(x + s * 2.856, z, 0.273, 1.189, 2.641);
   blob(g, x, z, 7.95, 3.45, 0.7, 0.079);
 }
-function publicBus(g, x, z, obstacle) {
-  // The bus is a parked scene prop, with its accessible side facing the school pavement.
-  const b = group(g, x, 0, z);
-  const blue = 0x288779,
-    black = 0x202e35;
-  box(b, 0, 1.498, 0, 10.814, 2.178, 2.347, warm);
-  box(b, 0, 2.173, 0, 10.91, 1.393, 2.421, black);
-  box(b, 0, 2.985, 0, 10.777, 0.243, 2.341, 0xe1e4db);
-  box(b, 0.55, 3.178, 0, 4.602, 0.262, 1.746, 0xb2bcb8);
-  for (let i = -6; i <= 6; i++) box(b, 0.6 + i * 0.307, 3.323, 0, 0.13, 0.048, 1.365, 0x515a59);
-  for (const side of [-1, 1]) {
-    box(b, 0, 1.061, side * 1.184, 10.81, 0.69, 0.043, blue);
-    box(b, 0, 0.579, side * 1.178, 10.76, 0.257, 0.058, black);
-    box(b, 0, 1.396, side * 1.216, 10.73, 0.057, 0.018, 0xc1bd5f);
-    for (let i = 0; i < 9; i++) {
-      const xx = -4.756 + i * 1.182;
-      box(b, xx, 2.1, side * 1.212, 1.119, 1.062, 0.019, i % 3 === 1 ? 0x344d55 : 0x3f5b61);
-      box(b, xx, 2.419, side * 1.226, 1.132, 0.046, 0.025, black);
-      box(b, xx, 2.096, side * 1.229, 0.022, 1.067, 0.024, black);
-    }
-    for (const xx of [-3.1, 3.35]) {
-      for (const [r, d, c] of [
-        [0.51, 1.163, 0x202124],
-        [0.321, 1.236, 0xa1a7a3],
-        [0.154, 1.263, iron],
-      ])
-        cyl(b, xx, 0.519, side * d, r, r, 0.142, c, 20).rotation.x = PI / 2;
-      for (let j = 0; j < 8; j++)
-        cyl(
-          b,
-          xx + 0.243 * Math.cos((j * PI) / 4),
-          0.519 + 0.243 * Math.sin((j * PI) / 4),
-          side * 1.312,
-          0.036,
-          0.036,
-          0.028,
-          iron,
-          6
-        ).rotation.x = PI / 2;
-    }
-    for (let k = 0; k < 3; k++) box(b, 4.716, 0.689 + k * 0.102, side * 1.211, 1, 0.041, 0.047, iron);
-    panel(
-      b,
-      0,
-      1.027,
-      side * 1.224,
-      3.704,
-      0.596,
-      label('臺中市公車', '#288779', '#f8fff5', 6.2, { scale: 0.594, spaced: true }),
-      side < 0 ? PI : 0
-    );
-    panel(b, 0.233, 2.179, side * 1.242, 2.741, 0.391, stopName, side < 0 ? PI : 0);
-    box(b, -5.462, 1.996, side * 0.555, 0.033, 1.337, 1.067, 0x34525b);
-    box(b, -5.443, 0.958, side * 0.597, 0.075, 0.72, 1.129, blue);
-    box(b, -5.489, 0.719, side * 0.839, 0.054, 0.17, 0.476, lights);
-    beam(b, V(-5.053, 2.768, side * 1.186), V(-5.623, 2.629, side * 1.428), 0.041, iron);
-    box(b, -5.621, 2.361, side * 1.431, 0.116, 0.627, 0.225, black);
-    box(b, 5.438, 0.981, side * 1.037, 0.084, 0.601, 0.199, 0xa43626);
-  }
-  for (const u of [-4.699, 1.717]) {
-    box(b, u, 1.61, -1.236, 1.225, 2.35, 0.072, black);
-    for (const s of [-1, 1]) box(b, u + s * 0.277, 1.664, -1.282, 0.47, 1.954, 0.04, 0x445a61);
-  }
-  box(b, -5.48, 2.713, 0, 0.139, 0.422, 2.24, black);
-  panel(
-    b,
-    -5.554,
-    2.71,
-    0,
-    2.171,
-    0.335,
-    label('低地板公車', '#142028', '#ffb343', 6.48, { scale: 0.718, glow: 0.56 }),
-    -PI / 2
-  );
-  blob(g, x, z, 16, 4.81, 0.96, 0.077);
-  obstacle(x, z, 10.97, 2.576, 3.11);
-}
 function parking(g, obstacle) {
   for (const [x, n, sgn] of [
     [-161.4, 14, 1],
-    [-58, 6, 1],
-    [-35, 8, 1],
+    [-136, 5, 1],
+    [-34.46, 7, 1],
     [-23.69, 5, 1],
-    [12.94, 10, 1],
-    [33.6, 4, 1],
+    [79.49, 4, 1],
+    [39.6, 3, 1],
     [67.3, 7, 1],
-    [119.1, 14, 1],
+    [127.1, 6, 1],
     [145, 12, 1],
     [119, 10, -1],
     [141, 14, -1],
@@ -520,6 +654,7 @@ function parking(g, obstacle) {
 }
 export function sanmin(g, obstacle) {
   lanes(g);
+  junction(g);
   pavements(g);
   islands(g, obstacle);
   for (const [x, z, s] of [
@@ -533,9 +668,36 @@ export function sanmin(g, obstacle) {
   ])
     signal(g, x, z, s, obstacle);
   for (const x of [-164, -122, -92, -44, 26, 69, 116, 151]) streetlight(g, x, 5.964, 1, obstacle);
-  for (const x of [-142, -84, -33, 21.917, 76, 124, 154]) streetlight(g, x, 28.14, -1, obstacle);
-  for (const [x, z, s] of stops) shelter(g, x, z, s, obstacle);
-  publicBus(g, 49.39, 8.59, obstacle);
+  for (const x of [-142, -84, -33, 26.918, 76, 124, 154]) streetlight(g, x, 28.14, -1, obstacle);
+  for (const p of platforms) {
+    const { x, z, dir, index, name, dest } = p;
+    if (index === 1 && dir < 0) shelter(g, x, z, 1, obstacle);
+    else {
+      const b = group(g, x, 0, z, dir > 0 ? PI : 0);
+      for (const k of [-1, 1]) cyl(b, k * 0.38, 1.18, 0, 0.036, 0.041, 2.306, chrome);
+      box(b, 0, 1.466, 0, 0.879, 1.76, 0.115, iron);
+      const route = label('6  往' + dest, '#0b6659', '#ffffff', 3.46, { width: 256, scale: 0.65 });
+      for (const k of [-1, 1]) {
+        const rot = k < 0 ? PI : 0;
+        panel(b, 0, 1.211, k * 0.063, 0.815, 1.14, timetable, rot);
+        panel(
+          b,
+          0,
+          2.163,
+          k * 0.067,
+          0.83,
+          0.316,
+          label(name, '#eaece5', '#15404d', 2.63, { width: 384, scale: 0.5 }),
+          rot
+        );
+        panel(b, 0, 1.897, k * 0.068, 0.83, 0.209, route, rot);
+      }
+      obstacle(x, z, 0.887, 0.134, 2.39);
+    }
+  }
+  bridge(g, obstacle);
+  avenue(g, obstacle, asphalt, railing);
+  curbside(g, obstacle);
   parking(g, obstacle);
   for (const x of [
     -165, -151, -136, -93, -87.21, -79.58, -71.98, -59.13, -50.32, -39.25, -33.61, 33.52, 40.83, 55.36, 62.42,
@@ -547,5 +709,7 @@ export function sanmin(g, obstacle) {
     obstacle(x, z, 0.595, 0.595, 6.5);
     for (const side of [-1, 1]) box(g, x + side * 0.765, 0.086, z, 0.096, 0.111, 1.537, 0x858478);
   }
-  shopfronts(g, obstacle);
+  const street = withSeed(332, () => asphalt(true));
+  street.map.repeat.set(0.793, 6.318);
+  shopfronts(g, obstacle, street);
 }

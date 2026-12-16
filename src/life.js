@@ -6,7 +6,8 @@ import { distance, hit } from './nav.js';
 import { challenges, startLine } from './challenges.js';
 import { chalkboard } from './chalk.js';
 import { floors } from './plans.js';
-import { stops } from './streetPlan.js';
+import { streetFood } from './takeout.js';
+import { transit } from './transit.js';
 
 const gate = { x: 2.58, z: 3.67, name: '正門・小澄' };
 const shop = { x: 7.01, z: 33.25, name: '新育才門市' };
@@ -33,7 +34,7 @@ const options = [
   ['run', '跑道對決', '田徑場・踩節奏加速', '#7dcbff'],
   ['rest', '花園小歇', '坐下、看夕陽、拍照', '#9add89'],
   ['notes', '教室塗鴉', '弘業樓・6601 教室', '#e7bdff'],
-  ['bus', '站間接駁', '三民路・兩站快速移動', '#a8c7ff'],
+  ['bus', '搭市區公車', 'Model T 電動公車・6 路', '#a8c7ff'],
   ['camera', '拍一張照片', '儲存當前的遊戲畫面', '#ffb6c6'],
 ];
 function drinks(hero) {
@@ -175,12 +176,12 @@ export function campusLife(api) {
   const bag = drinks(hero);
   const clerk = { x: 6.98, z: 33.99 };
   const npcs = [gate, team, clerk].map((spot, k) => {
-    const a = person(false, [0xe56639, 0x176291, 0x148969][k]);
+    const a = person(false, [0xe56639, 0x176291, 0x148969][k], k + 1);
     a.root.position.set(spot.x, 0.051, spot.z);
     a.root.rotation.y = spot === clerk ? 0 : PI;
     if (spot === clerk) {
-      box(a.chest, -0.106, 0.464, -0.191, 0.107, 0.065, 0.018, 0xf1f3e8);
-      box(a.chest, -0.105, 0.471, -0.201, 0.074, 0.018, 0.006, 0xea7b42);
+      box(a.chest, -0.106, 0.464, -0.156, 0.107, 0.065, 0.018, 0xf1f3e8);
+      box(a.chest, -0.105, 0.471, -0.166, 0.074, 0.018, 0.006, 0xea7b42);
     }
     scene.add(a.root);
     const halo = group(scene, spot.x, 0.107, spot.z);
@@ -192,7 +193,8 @@ export function campusLife(api) {
   let bonus = 0,
     current = null,
     snapPending = false;
-  const session = challenges({
+  const bus = transit(api, card);
+  const games = challenges({
     ...api,
     finish,
     closeHands: () => (bag.visible = false),
@@ -201,7 +203,26 @@ export function campusLife(api) {
       if (!session.type) route();
     },
   });
+  const session = {
+    ...games,
+    get type() {
+      return bus.trip ? 'bus' : games.type;
+    },
+    render: () => bus.render() || games.render(),
+    rotate: (x, y) => (bus.trip ? bus.rotate(x, y) : games.rotate(x, y)),
+  };
+  const food = streetFood({
+    ...api,
+    info,
+    card,
+    persist,
+    boost(seconds) {
+      bonus += seconds;
+    },
+  });
   const phone = pocket({
+    food,
+    startBus: bus.open,
     ...api,
     info,
     persist,
@@ -299,6 +320,7 @@ export function campusLife(api) {
     route();
   }
   function go(id) {
+    if (id === 'bus') return bus.open();
     if (id === 'camera') {
       menu();
       photo();
@@ -327,7 +349,6 @@ export function campusLife(api) {
       ball: ['體育館五球挑戰', 67, -40.95, 0, 0.095],
       run: ['田徑場起點', startLine.x, startLine.z, startLine.yaw, -0.08],
       rest: ['花園廣場', 8.32, -41.27, 0.8, -0.08],
-      bus: ['三民路候車亭', -63.26, 6.95, 1.03, -0.022, 3],
     };
     visit(destinations[id]);
     if (id === 'ball' || id === 'run') session.begin(id);
@@ -479,28 +500,6 @@ export function campusLife(api) {
       ]
     );
   }
-  function bus(k) {
-    const label = k === 0 ? '前往對街候車亭' : '前往校側候車亭';
-    card(
-      '校門兩側接駁',
-      '三民路　／　候車亭',
-      '遊戲中的站間快速移動，免費往返校側和商家側兩座候車亭。公車路線和班次僅供場景展示。',
-      [
-        [
-          label,
-          () => {
-            visit(
-              k === 0
-                ? ['商家側候車亭', 44.15, 26.36, -2.24, 0.008, 3]
-                : ['校側候車亭', -63.26, 6.95, 1.03, -0.022, 3]
-            );
-            sfx(457, 0.17, 0.1, 510);
-          },
-        ],
-        ['繼續等車', close],
-      ]
-    );
-  }
   function beginCatch(crew) {
     if (!crew.model || !crew.near(crew.id, 5.5) || crew.waiting) {
       card('夥伴還沒到', '來回傳球', '等他走到你身邊，或是叫他跟上。', [
@@ -611,10 +610,11 @@ export function campusLife(api) {
       const seat = seats.find((s) => distance(player, s) < 3.83);
       if (seat) return ['坐下休息', () => session.begin('rest', seat)];
     }
-    for (const [i, [a, b]] of stops.entries())
-      if (Math.abs(x - a) < 6.7 && Math.abs(z - b) < 3.37) return ['候車亭接駁', () => bus(i)];
-    if (Math.abs(z - 8.59) < 4.3 && Math.abs(x - 49.39) < 6.2) return ['公車接駁', () => bus(0)];
-    if (distance(player, car) < 5.6)
+    const stop = bus.nearby();
+    if (stop) return stop;
+    const stall = food.nearby();
+    if (stall) return stall;
+    if (distance(player, car) < 3.35)
       return api.auto.type.id === 'car' ? ['更換車色', customize] : ['切換載具', api.openGarage];
     return phone.passerby();
   }
@@ -625,17 +625,21 @@ export function campusLife(api) {
       return;
     }
     if (item) item[1]();
-    else hub();
+    else toast('走近人物或物件就能互動');
   }
   function step(dt) {
+    bus.step(dt);
+    if (bus.trip) return;
     phone.jobs.step(dt);
     if (session.type) {
       session.step(dt);
       return;
     }
+    food.step(dt);
     if (!state.race && !state.driving && bonus > 0) bonus = Math.max(0, bonus - dt);
   }
   function update(dt, time) {
+    bus.update();
     const playing = !!session.type;
     phone.update(dt, time, playing);
     const home = state.level === 1 && !state.overview;
@@ -674,7 +678,8 @@ export function campusLife(api) {
       right.arm.rotation.z = 0.21;
       right.elbow.rotation.x = 0.31;
       hero.root.updateMatrixWorld(true);
-      bag.position.set(0, -0.344, -0.089).applyMatrix4(right.elbow.matrixWorld);
+      right.fingers.rotation.z = -1.09;
+      bag.position.set(-0.018, -0.359, -0.058).applyMatrix4(right.elbow.matrixWorld);
       hero.root.worldToLocal(bag.position);
       bag.position.y -= 0.16;
     }
@@ -729,10 +734,11 @@ export function campusLife(api) {
   $('gameTime').onclick = day;
   $('goBack').onclick = session.stop;
   $('perform').onclick = session.press;
-  if (info.stage === 1 || info.stage === 2) trackOrder();
-  else info.stage = 0;
+  // Keep saved deliveries available via the errand button, without taking over navigation on load.
+  if (info.stage !== 1 && info.stage !== 2) info.stage = 0;
   return {
     phone,
+    bus,
     show,
     customize,
     session,
@@ -747,6 +753,7 @@ export function campusLife(api) {
       return bonus > 0 ? 9.35 : 7.8;
     },
     control(code) {
+      if (bus.trip) return bus.control(code);
       if (code === 'Escape' || code === 'KeyR') session.stop();
       else if (session.type === 'catch') {
         const k = { KeyA: -1, KeyS: 0, KeyD: 1, ArrowLeft: -1, ArrowDown: 0, ArrowRight: 1 }[code];

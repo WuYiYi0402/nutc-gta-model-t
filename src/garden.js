@@ -1,3 +1,4 @@
+import { courtInset } from './grove.js';
 import { gatePaving } from './gatePaving.js';
 import { brokenStone, forecourt } from './forecourt.js';
 import {
@@ -46,6 +47,74 @@ const mosaic = tile('#9c705b', '#59403284', 22, 22, 25);
 const gravel = tile('#b3aa96', '#766e6175', 19, 19, 60);
 const benchStone = mapped(tile('#976657', '#615044bd', 32, 9, 33), 5, 1);
 const slate = brokenStone();
+// Darker reused stone set into the light aggregate at the first main crossing.
+const inlay = withSeed(13915, () => mapped(brokenStone(), 1, 1, 0x938f88));
+const sandJoint = withSeed(1927, () => mapped(tile('#bda794', '#584a3c91', 26, 3, 29), 1, 1));
+function gardenCrossing(g) {
+  // The dark patch is offset towards the west side of the main walk.
+  const cx = -0.77,
+    cz = -27.38;
+  flat(g, cx, 0.057, cz, 2.33, 2.23, inlay);
+  for (const side of [-1, 1]) {
+    flat(g, cx + side * 1.19, 0.061, cz, 0.066, 2.358, 0x978571);
+    flat(g, cx, 0.061, cz + side * 1.15, 2.439, 0.069, 0x978571);
+    // Narrow tile band framing the area of washed aggregate under the blue letters.
+    const x = side * 3.98;
+    flat(g, x, 0.069, -31.41, 0.233, 2.69, sandJoint, 0);
+    flat(g, x - side * 0.167, 0.071, -31.41, 0.072, 2.69, 0x716a64);
+  }
+  // The mosaic continues past the azaleas on the east side. Gaps leave the
+  // two transverse links and the openings between the corner benches intact.
+  for (const [a, b] of [
+    [15.27, 24.92],
+    [30.13, 58.94],
+  ]) {
+    const d = b - a,
+      z = -(a + b) * 0.5;
+    path(g, 23.39, z, 3.39, d, 0.054, slate, 3.87);
+    box(g, 24.976, 0.069, z, 0.117, 0.088, d, 0xaa9d85);
+    box(g, 21.732, 0.057, z, 0.101, 0.067, d, 0x928474);
+    for (let j = 0; j < d - 0.05; j += 2.01) flat(g, 23.39, 0.067, -a - j, 3.05, 0.019, 0x817665);
+  }
+  for (const [a, b] of [
+    [15.27, 24.75],
+    [30.4, 58.81],
+  ]) {
+    const d = b - a,
+      z = -(a + b) / 2;
+    box(g, 25.918, 0.092, z, 0.173, 0.146, d, 0xcac0ab);
+    for (let j = 0; j < d - 0.15; j += 1.12) box(g, 25.92, 0.101, -a - j, 0.179, 0.139, 0.014, 0x7c7464);
+  }
+  // Short concrete wheel stops by the grass edge of the cross street.
+  for (let i = 0; i < 4; i++) {
+    const x = 12.6 + i * 3.15;
+    box(g, x, 0.138, -14.719, 1.566, 0.161, 0.194, 0xa59b8b);
+    box(g, x, 0.224, -14.719, 1.5, 0.022, 0.154, 0xb6b1a1);
+    for (const dx of [-0.55, 0.55]) cyl(g, x + dx, 0.234, -14.719, 0.022, 0.022, 0.012, 0x615c53, 6);
+    flat(g, x + 1.579, 0.071, -14.148, 0.074, 1.092, 0xe1ddcd);
+  }
+  // Shallow movement joints, exposed aggregate and areas darkened by the
+  // shade of the planting beds. Break up the large open slabs between seats.
+  for (const side of [-1, 1]) {
+    const inset = courtInset(side);
+    const cx = 14.2 * side - inset / 2;
+    for (let i = -3; i <= 3; i++) {
+      flat(g, cx + i * (1.84 - inset / 6), 0.049, -45.8, 0.017, 13.14, 0x9c9386);
+      flat(g, cx, 0.048, -45.8 + i * 1.82, 12.11 - inset, 0.016, 0xa5998a);
+    }
+    for (let j = -1; j <= 1; j++) blob(g, cx + j * (5.87 - inset / 2), -45.8, 1.87, 1.93, 0.67, 0.086);
+    for (const x of [6.6, 21.8 - inset]) {
+      for (const d of [39.54, 52.06]) {
+        blob(g, side * x, -d, 4.832, 4.832, 0.396, 0.074);
+      }
+    }
+  }
+  // Rim shadows follow the clipped hedge and planters without extra colliders.
+  for (const s of [-1, 1]) {
+    blob(g, 4.77 * s, -19.7, 1.83, 11.46, 0.5, 0.082);
+    blob(g, 11.56 * s, -9.86, 7.91, 3.25, 0.396, 0.082);
+  }
+}
 const stoneDust = tile('#bcb6aa', null, 0, 0, 61);
 const path = (g, x, z, w, d, y, t, scale = 5) => flat(g, x, y, z, w, d, mapped(t, w / scale, d / scale));
 function seat(g, x, z, s, t, obstacle) {
@@ -92,6 +161,11 @@ function seat(g, x, z, s, t, obstacle) {
     obstacle(x + Math.cos(v) * 2.03, z + Math.sin(v) * 2.03, 0.738, 0.738, 1.05);
   }
   cyl(g, x, 0.056, z, 2.11, 2.11, 0.023, mapped(stoneDust, 1, 1), 48);
+  // Radial joints around the terracotta pots and the narrow inner drain.
+  for (let j = 0; j < 16; j++) {
+    const a = (j * TAU) / 16;
+    box(g, x + 0.975 * Math.cos(a), 0.069, z + 0.975 * Math.sin(a), 1.16, 0.004, 0.014, 0x8f8274, -a);
+  }
   if (Math.abs(x) <= 15 || z <= -48) {
     cyl(g, x, 0.298, z, 0.351, 0.215, 0.468, 0x8e5137, 16);
     cyl(g, x, 0.512, z, 0.384, 0.365, 0.089, 0xba6e46, 24);
@@ -149,37 +223,42 @@ export function garden(g, obstacle) {
   for (const s of [-1, 1]) {
     path(g, 4.18 * s, -53, 0.343, 91, 0.038, mosaic);
     path(g, s * 14.43, -46, 20.4, 14.8, 0.039, stoneDust);
-    for (const [cx, z, w, d] of [
+    for (const [center, z, span, d] of [
       [15.1, -19.45, 21.3, 8.78],
       [15.1, -34.24, 20, 7.79],
       [14.8, -56.57, 20.8, 5.12],
       [18, -78.4, 26, 8.5],
     ]) {
+      // Clip all three transverse lawn borders at the west edge of the
+      // mosaic. A full-width rectangular kerb would cross the footpath.
+      const excess = s > 0 && z > -60 ? Math.max(0, center + span / 2 - 21.65) : 0;
+      const cx = center - excess / 2,
+        w = span - excess;
       path(g, s * cx, z, w, d, 0.039, turf);
       for (const edgeSign of [-1, 1]) {
         box(g, s * cx + (edgeSign * w) / 2, 0.082, z, 0.152, 0.156, d, edge);
         box(g, s * cx, 0.082, z + (edgeSign * d) / 2, w, 0.156, 0.152, edge);
       }
     }
+    const inset = courtInset(s),
+      centre = 14.2 * s - inset / 2;
     for (const side of [-1, 1]) {
       for (const end of [-1, 1]) {
-        const x = 14.2 * s + side * 7.6,
+        const x = centre + side * (7.6 - inset / 2),
           z = -45.8 + end * 6.26;
         seat(g, x, z, side, end, obstacle);
         // Stretches of lawn between the four corner seats.
         path(g, x, z - end * 3.146, 3.4, 3.74, 0.052, turf, 5);
       }
     }
-    for (const j of [-1, 1]) bowl(g, 14.2 * s + j * 5.87, -45.8);
-    if (s < 0) {
-      bowl(g, 14.2 * s, -45.8);
-      obstacle(14.2 * s, -45.8, 1.02, 1.02, 0.799);
-    }
+    for (const j of [-1, 1]) bowl(g, centre + j * (5.87 - inset / 2), -45.8);
+    bowl(g, centre, -45.8);
+    obstacle(centre, -45.8, 1.02, 1.02, 0.799);
     for (const end of [-1, 1]) {
       const z = -45.8 + end * 8.03;
       for (const edge of [-1, 1]) {
-        box(g, 14.25 * s + edge * 5.33, 0.407, z, 0.336, 0.797, 1.852, benchStone);
-        box(g, 14.25 * s + edge * 5.33, 0.842, z, 0.44, 0.105, 1.962, 0xaaa699);
+        box(g, 14.25 * s - inset / 2 + edge * (5.33 - inset / 2), 0.407, z, 0.336, 0.797, 1.852, benchStone);
+        box(g, 14.25 * s - inset / 2 + edge * (5.33 - inset / 2), 0.842, z, 0.44, 0.105, 1.962, 0xaaa699);
       }
     }
     // Continuous planting strips stop at the two crossing paths and the portico.
@@ -210,11 +289,12 @@ export function garden(g, obstacle) {
     for (const z of [-30, -59.6]) lamp(g, s * 27 - 5, z, -s);
   }
   gatePaving(g, obstacle);
+  gardenCrossing(g);
   path(g, -26.26, -6.72, 6.096, 5.42, 0.05, turf);
   path(g, 29.36, -6.84, 10.967, 5.18, 0.05, turf);
   path(g, -27.05, -43.84, 1.156, 28.32, 0.065, turf);
   path(g, -40.31, -48.11, 1.208, 21.846, 0.065, turf);
-  path(g, 25.12, -47.26, 1.297, 15.258, 0.061, turf);
+  path(g, 25.508, -47.26, 0.568, 15.258, 0.065, turf);
   forecourt(g, obstacle);
   planting(g, obstacle);
   for (const z of [-56.58])

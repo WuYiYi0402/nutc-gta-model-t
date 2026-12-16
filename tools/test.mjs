@@ -1,3 +1,5 @@
+import { platforms } from '../src/transitPlan.js';
+import { shopWalk } from '../src/shopWalk.js';
 import { entryViews } from '../src/approaches.js';
 import { stairways } from '../src/stairs.js';
 import { entryStops } from '../src/entryWalk.js';
@@ -50,10 +52,11 @@ try {
   await p.waitForFunction(() => inspectGame.player.y > 0.2);
   assert.ok(await p.evaluate(() => inspectGame.player.y > 0.2), 'jump');
   await p.keyboard.press('r');
+  const startZ = await p.evaluate(() => inspectGame.player.z);
   await p.keyboard.down('w');
-  await p.waitForFunction(() => inspectGame.player.z < 18);
+  await p.waitForFunction((z) => inspectGame.player.z < z - 0.5, startZ);
   await p.keyboard.up('w');
-  assert.ok(await p.evaluate(() => inspectGame.player.z < 18), 'movement');
+  assert.ok((await p.evaluate(() => inspectGame.player.z)) < startZ - 0.5, 'movement');
   await p.keyboard.press('Escape');
   await shot('pause');
   assert.ok(await p.evaluate(() => inspectGame.state.paused));
@@ -63,11 +66,19 @@ try {
   await p.locator('#mapView').click({ position: { x: 246, y: 205 } });
   assert.ok(await p.evaluate(() => inspectGame.state.custom));
   await p.locator('#returnRoute').click();
-  await p.locator('#restart').click();
+  await p.locator('#trackTour').click();
   console.log('Passed keyboard, car entry/exit, braking, jump, map, pause and reset.');
   // Verify every arrival point, including entry into walkable ground-floor passages.
   const arrivals = await p.locator('#visit option').allTextContents();
-  assert.equal(arrivals.length, 61 + entryStops.length + stairways.length + entryViews.length);
+  assert.equal(
+    arrivals.length,
+    62 +
+      platforms.filter((p) => p.next).length +
+      entryStops.length +
+      stairways.length +
+      entryViews.length +
+      shopWalk.length
+  );
   for (const name of arrivals.slice(1)) {
     await p.keyboard.press('m');
     await p.locator('#visit').selectOption({ label: name });

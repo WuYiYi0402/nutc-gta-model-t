@@ -20,9 +20,9 @@ import {
 
 // Repeating interlock, one horizontal and one vertical unit per four cells.
 // The course continues across both kerbs and stops at the service lane drains.
-function pavers(red) {
+export function pavers(red) {
   const colors = red
-    ? ['#aa705a', '#a16857', '#b17563', '#a97461', '#ab755e', '#936554']
+    ? ['#ae7d67', '#aa745e', '#b37d66', '#a67762', '#af7b62', '#9d705f']
     : ['#9f9887', '#9a9486', '#a19b8c', '#adaa98', '#a49d90', '#a39e8b'];
   return canvas(512, 512, (c, w, h) => {
     c.fillStyle = red ? '#674f44' : '#716e64';
@@ -78,25 +78,26 @@ function medallion() {
       c.arc(0, 0, r, 0, TAU);
       c.stroke();
     }
+    c.globalAlpha = 0.38;
     c.rotate(PI / 4);
     for (const [a, col] of [
       [454, '#534e49'],
       [425, '#897765'],
       [292, '#585852'],
     ]) {
-      c.lineWidth = 9;
+      c.lineWidth = 5;
       c.strokeStyle = col;
       c.strokeRect(-a / 2, -a / 2, a, a);
     }
     for (let j = 0; j < 4; j++) {
       c.rotate(PI / 2);
-      c.fillStyle = '#8a7163ab';
+      c.fillStyle = '#89756770';
       c.beginPath();
       c.moveTo(0, 0);
       c.lineTo(136, 136);
       c.lineTo(0, 77);
       c.fill();
-      c.fillStyle = '#4d514f8c';
+      c.fillStyle = '#4d514f58';
       c.beginPath();
       c.moveTo(0, 0);
       c.lineTo(136, 136);
@@ -179,6 +180,15 @@ export function gatePaving(g, obstacle) {
     });
     flat(g, 0, 0.063, -1.933, 19.16, 0.235, mapped(grate, 13, 1));
     for (const z of [-2.077, -1.787]) flat(g, 0, 0.063, z, 19.16, 0.053, 0xa8a79e);
+    // The uphill and lateral walks meet on the pale side of the brick joint.
+    for (const side of [-1, 1]) {
+      const x = side * 16.44;
+      flat(g, x, 0.064, -14.854, 23.96, 0.084, 0xede7d6);
+      flat(g, x, 0.062, -9.58, 23.8, 0.052, 0x827a6b);
+      const branch = side < 0 ? -28.3 : 25.65;
+      flat(g, branch, 0.071, -12.184, 5.34, 0.237, mapped(grate, 4.6, 1), PI / 2);
+      for (const t of [-1, 1]) flat(g, branch + t * 0.142, 0.071, -12.184, 0.037, 5.34, 0xb6ac99);
+    }
     crossingBoard(g, obstacle);
   });
 }

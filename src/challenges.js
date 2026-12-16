@@ -82,6 +82,7 @@ function plantedPose(actor, y, flex) {
   }
 }
 function sit(actor, time) {
+  actor.blink(time);
   plantedPose(actor, 0.67, 0);
   actor.chest.rotation.set(-0.077, 0, 0);
   actor.head.rotation.set(0.06, 0.16 * Math.sin(time * 0.75), 0);
@@ -108,7 +109,7 @@ const hand = V();
 function inHands(actor, out) {
   actor.root.updateMatrixWorld(true);
   out.set(0, 0, 0);
-  for (const { elbow } of actor.limbs) out.add(hand.set(0, -0.342, -0.074).applyMatrix4(elbow.matrixWorld));
+  for (const { elbow } of actor.limbs) out.add(hand.set(0, -0.345, -0.056).applyMatrix4(elbow.matrixWorld));
   out.multiplyScalar(0.5);
   out.y += 0.044;
   out.x -= Math.sin(actor.root.rotation.y) * 0.05;

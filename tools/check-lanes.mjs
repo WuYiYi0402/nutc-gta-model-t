@@ -39,6 +39,15 @@ try {
   console.log(lanes.length, 'paths,', samples, 'samples,', errors.length, 'obstructions');
   if (errors.length) console.error(JSON.stringify(errors.slice(0, 20)));
   assert.equal(errors.length, 0);
+  // This sidewalk runs parallel to the road. Sampling only the lane centre
+  // misses protruding seat walls and tree trunks on the garden side.
+  for (const x of [23.24, 23.74, 24.24]) {
+    for (let step = 0; step <= 440; step++) {
+      const z = -15 - step / 10;
+      assert(!hit(walls, x, z, 0.405), 'Hongye mosaic path obstructed at ' + x + ', ' + z);
+    }
+  }
+  console.log('Hongye sidewalk clear along three lines from the entrance to the second crossing.');
   for (const [name, x, z] of stopsOnFoot) assert(!hit(walls, x, z, 0.405), name);
   // Exercise the turns continuously. A direct room link alone would miss a
   // sealed corner or a blocked connection between the two buildings.

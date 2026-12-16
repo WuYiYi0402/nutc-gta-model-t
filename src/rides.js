@@ -38,7 +38,7 @@ export const trips = [
 ];
 export function rides(api) {
   const { state, car, scene, menu, route, sfx, toast, info, persist, $, card, time } = api;
-  const rider = withSeed(522, () => person(false, 0x64b8c0));
+  const rider = withSeed(522, () => person(false, 0x64b8c0, 2));
   scene.add(rider.root);
   const root = rider.root;
   root.visible = false;

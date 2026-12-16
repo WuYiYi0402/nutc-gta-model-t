@@ -1,5 +1,7 @@
+import { busAudio, announcements } from './busAudio.js';
 export function audioEngine() {
-  let ctx, engine, master, motor;
+  let ctx, engine, master, motor, bus;
+  const pa = announcements();
   function init() {
     ctx = new AudioContext();
     master = ctx.createGain();
@@ -34,9 +36,30 @@ export function audioEngine() {
   return {
     on(enabled) {
       if (enabled && !ctx) init();
+      if (enabled) pa.prime();
+      else pa.stop();
       if (ctx) enabled ? ctx.resume() : ctx.suspend();
     },
+    bus(q) {
+      if (!q) {
+        pa.stop();
+        bus?.tick(null);
+        return;
+      }
+      if (!ctx || ctx.state !== 'running') return;
+      motor.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      bus ??= busAudio(ctx, master);
+      bus.tick(q);
+    },
+    air(close) {
+      if (ctx && ctx.state === 'running') {
+        bus ??= busAudio(ctx, master);
+        bus.air(close);
+      }
+    },
+    announce: pa.speak,
     pause(b) {
+      if (b) pa.stop();
       if (ctx) b ? ctx.suspend() : ctx.resume();
     },
     tone,

@@ -1,3 +1,4 @@
+import { teachingFoyer } from './zhongshang.js';
 import { cutStairs } from './stairModels.js';
 import { groundOffice } from './groundOffices.js';
 import { groundOpening, cooperativeInside, groundHall } from './groundHalls.js';
@@ -713,6 +714,10 @@ export function buildFloor(parent, f, obstacle) {
     }
     if (id === 'zs') {
       for (const s of [-1, 1]) {
+        if (i === 2 && s === -1) {
+          teachingFoyer(g, block, sign, 2);
+          continue;
+        }
         wall(s * 18.94, 21.78, 6.488, 11.811, story, 0xc3b6a4);
         const lift = group(g, s * 15.64, 0, 21.71, -s * H);
         for (const k of [-2.05, 2.05]) {

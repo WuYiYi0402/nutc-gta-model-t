@@ -297,13 +297,13 @@ export function bench(g, x, z, yaw = 0) {
   blob(b, 0, 0, 4, 1.5);
 }
 const metal = 0x303847;
-export function scooter(g, x, z, yaw) {
+export function scooter(g, x, z, yaw, paint) {
   const b = group(g, x, 0, z, yaw);
   for (const s of [-0.63, 0.63]) {
     cyl(b, 0, 0.24, s, 0.23, 0.23, 0.15, 0x202335, 12).rotation.z = PI / 2;
     cyl(b, 0, 0.24, s, 0.119, 0.119, 0.17, 0x9e9c95, 12).rotation.z = PI / 2;
   }
-  const color = pick([0xd04843, 0xe2dfd0, 0x275979, 0x95b3a9, 0xe5ac48, 0x545d7c]);
+  const color = paint ?? pick([0xd04843, 0xe2dfd0, 0x275979, 0x95b3a9, 0xe5ac48, 0x545d7c]);
   box(b, 0, 0.265, 0, 0.43, 0.11, 0.91, metal);
   ball(b, 0, 0.54, 0.39, 0.305, 0.29, 0.55, color, 8);
   ball(b, 0, 0.76, 0.318, 0.292, 0.085, 0.53, 0x24212c, 8);

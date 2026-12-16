@@ -130,10 +130,17 @@ export function locomotion({ root, rig, chest, head, limbs }) {
     const effort = limit((actual - speed) * 0.059, -0.145, 0.14);
     const lean = (0.028 + 0.073 * run + 0.096 * sprint) * moving + effort + 0.1 * compression + 0.063 * air;
     const twist = (0.096 + 0.065 * run + 0.033 * sprint) * pump * drive - 0.12 * lead * air;
-    rig.position.x = (0.026 - 0.013 * run) * sway * drive - bank * 0.18;
+    const rest = (1 - moving) * (1 - air);
+    const shift = Math.sin(time * 1.06) * rest;
+    rig.position.x = 0.007 * shift + (0.026 - 0.013 * run) * sway * drive - bank * 0.18;
     chest.rotation.set(-lean + 0.014 * drive * Math.sin(2 * beat), twist, bank - 0.036 * sway * drive, 'ZXY');
     chest.position.y = pelvis + 0.004 * Math.sin(time * 2.72) * (1 - moving);
-    head.rotation.set(0.76 * lean, -0.71 * twist, -bank * 0.53 + 0.022 * sway * drive);
+    // The gaze leads a turn and stays steadier than the shoulders.
+    head.rotation.set(
+      0.76 * lean + 0.015 * Math.sin(time * 2.1) * rest,
+      -0.71 * twist + 0.27 * bank + 0.105 * Math.sin(time * 0.86) * rest,
+      -bank * 0.53 + 0.022 * sway * drive - 0.02 * shift
+    );
     // In walking the weight passes over a tall support leg. In running
     // it compresses into the stance, then rises through the flight phase.
     let y =
@@ -184,16 +191,26 @@ export function locomotion({ root, rig, chest, head, limbs }) {
       placeLeg(leg, y);
       const { s, arm, elbow } = leg;
       const swing = s * pump;
+      if (leg.fingers) {
+        leg.fingers.rotation.z = -s * (0.08 + 0.95 * run * drive + 0.28 * air);
+        leg.palm.rotation.x = 0.138 - 0.115 * swing * drive;
+        leg.palm.rotation.y = s * (0.14 + 0.26 * run * drive);
+      }
       const armSwing = mix((0.3 + 0.35 * run + 0.15 * sprint) * swing * drive, -s * lead * 0.66, air);
+      arm.position.y = 1.421 - pelvis + 0.009 * swing * drive + 0.002 * s * shift;
       arm.rotation.set(
-        armSwing - 0.094 * moving + 0.014 * Math.sin(time * 2.6) + compression * 0.23,
+        armSwing -
+          0.077 * rest -
+          (0.094 + 0.15 * run) * moving +
+          0.02 * Math.sin(time * 2.6 + s) * rest +
+          compression * 0.23,
         -s * (0.14 * run + 0.08 * sprint) * drive,
         s * (0.024 + 0.065 * run + 0.32 * air),
         'YXZ'
       );
       elbow.rotation.x =
-        0.105 +
-        0.17 * moving +
+        0.222 +
+        0.059 * moving +
         (0.9 + 0.12 * sprint + 0.19 * s * Math.sin(beat - 0.24)) * run * drive +
         0.68 * air;
       elbow.rotation.z = -s * (0.068 + 0.15 * run + 0.077 * swing * drive);

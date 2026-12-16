@@ -32,7 +32,7 @@ const ivory = 0xe1dcd0,
   stone = 0xc8b3a3,
   bronze = 0x645850;
 const stoneTile = tile('#b69380', '#765e5270', 18, 28, 25);
-const plaque = mat(0x211d22);
+const plaque = mat(0x342124);
 // Street elevation. The recurved brackets project beyond the faces of the piers.
 function corbel(g, x, side, stone) {
   const profile = new T.Shape();
@@ -176,8 +176,12 @@ function gateHouse(g, obstacle) {
   panel(b, 2.537, 0.768, 0, 1.892, 0.398, label('校 園 服 務', '#49362f', '#f4ddb5', 4.7), PI / 2);
   panel(b, 0, 0.754, -2.801, 1.96, 0.404, label('三 民 校 區', '#503c32', '#ecdfb0', 5), PI);
 }
-export function gate(g, obstacle) {
-  g.name = '三民路正門';
+export function gate(root, obstacle) {
+  root.name = '三民路正門';
+  // Fit the horizontal fascia and three bays to the front elevation. Keep the
+  // paving, retractable gates and walls at street level in the parent frame.
+  const g = group(root);
+  g.scale.y = 0.923;
   const pillar = mapped(stoneTile, 1, 3.1);
   const base = mapped(tile('#714d43', '#f5ded480', 13, 13, 27), 1, 1);
   const cladding = mapped(tile('#c3bfb5', '#57483e2d', 17, 1, 25), 1, 1);
@@ -201,10 +205,10 @@ export function gate(g, obstacle) {
     })
   );
   const granite = mapped(tile('#d9d4cc', null, 0, 0, 35), 1, 1);
-  const inner = 4.94,
+  const inner = 4.71,
     outer = 10.19;
   for (const x of [-outer, -inner, inner, outer]) {
-    obstacle(x, 0, 1.61, 2.27, 8.4);
+    obstacle(x, 0, 1.65, 2.29, 8.4 * g.scale.y);
     box(g, x, 4.04, 0, 1.558, 8.08, 2.06, pillar);
     for (const side of [-1, 1]) {
       for (const sign of [-1, 1]) {
@@ -258,19 +262,35 @@ export function gate(g, obstacle) {
       s * inner,
       1.404,
       1.153,
-      0.728,
-      0.683,
-      label('車輛慢行', '#ffd462', '#963421', 1.1, { scale: 0.31, sub: 'SLOW' })
+      0.704,
+      0.79,
+      label('車輛慢行', '#ffdc70', '#9d2418', 0.9, { scale: 0.21, sub: 'SLOW' })
     );
     for (const x of [-wings, -2.31, 2.31, wings]) {
       box(g, x, 7.781, s * 1.86, 0.972, 0.344, 0.712, 0x231f24);
       box(g, x, 7.593, s * 1.86, 0.782, 0.036, 0.548, lights);
       for (const side of [-1, 1]) box(g, x + 0.439 * side, 7.812, s * 1.86, 0.047, 0.29, 0.769, 0x494340);
     }
-    for (const x of [3.77, 9.02]) {
-      foldedGate(g, s * x, -0.49, -s);
-      obstacle(s * (x - 0.285), -0.49, 0.98, 0.663, 1.88);
+    // Tile surrounds in the recess between the projecting brackets.
+    for (const side of [-1, 1]) {
+      for (const px of [inner, outer]) {
+        const x = s * px;
+        box(g, x, 6.481, side * 1.104, 1.161, 0.088, 0.139, 0x927b67);
+        for (const dx of [-0.385, 0.385]) box(g, x + dx, 7.31, side * 1.098, 0.068, 1.58, 0.104, 0xad9681);
+      }
+      if (s === 1) box(g, 0, 8.443, side * 2.339, 22.73, 0.043, 0.043, 0x665a50);
     }
+    for (const x of [inner - 0.84, outer - 0.84]) {
+      foldedGate(root, s * x, -0.49, -s);
+      obstacle(s * (x - 0.39), -0.49, 1.01, 0.663, 1.88);
+    }
+  }
+  gateWings(root, obstacle);
+}
+function gateWings(g, obstacle) {
+  // The west bay carries the round badge and narrow LED display. On the east
+  // the continuous light-coloured cap wraps over a much wider notice recess.
+  for (const s of [-1, 1]) {
     const x = s * 16.163;
     box(g, x, 1.77, 0, 10.39, 3.54, 1.7, mapped(stoneTile, 6.5, 1.49));
     obstacle(x, 0, 10.3, 1.79, 3.72);
@@ -280,21 +300,35 @@ export function gate(g, obstacle) {
       [3.56, 10.72, 0.18, 2.14, stone],
     ])
       box(g, x, y, 0, w, h, d, c);
-    box(g, s * 13.84, 1.809, 0.884, 2.65, 2.463, 0.13, 0xf0e0c3);
-    campusMark(g, s * 13.84, 1.93, 1.052, 0.741);
-    box(g, s * 13.84, 0.982, 1.041, 1.53, 0.27, 0.11, 0x372e29);
-    panel(g, s * 13.84, 0.982, 1.105, 1.496, 0.24, label('三 民 校 區', null, '#e4be78', 6.2));
-    box(g, s * 13.84, 2.936, 1.051, 3.88, 0.464, 0.107, 0x853633);
-    panel(
-      g,
-      s * 13.84,
-      2.936,
-      1.11,
-      3.84,
-      0.401,
-      label('校園全面禁菸', null, '#fff3df', 9.3, { spaced: true })
-    );
-    if (s > 0) {
+    if (s < 0) {
+      box(g, s * 13.84, 1.809, 0.884, 2.65, 2.463, 0.13, 0xada491);
+      campusMark(g, s * 13.84, 1.93, 1.052, 0.812);
+      box(g, s * 13.84, 0.982, 1.041, 1.53, 0.27, 0.11, 0x372e29);
+      panel(g, s * 13.84, 0.982, 1.105, 1.496, 0.24, label('三 民 校 區', null, '#e4be78', 6.2));
+      box(g, s * 13.84, 2.936, 1.051, 3.88, 0.464, 0.107, 0x853633);
+      panel(
+        g,
+        s * 13.84,
+        2.936,
+        1.11,
+        3.84,
+        0.401,
+        label('校園全面禁菸', null, '#fff3df', 9.3, { spaced: true })
+      );
+    } else {
+      box(g, 16.11, 3.918, 0, 10.286, 0.546, 2.084, 0xd3ccc0);
+      box(g, 16.11, 4.226, 0, 10.43, 0.118, 2.15, 0xe4e0d7);
+      box(g, 13.84, 1.839, 0.959, 3.79, 2.247, 0.23, 0xe6e1cf);
+      panel(
+        g,
+        13.84,
+        1.835,
+        1.081,
+        3.652,
+        2.123,
+        label('N T C U S T', '#e9e8df', '#a82d39', 1.72, { scale: 0.254, sub: 'SINCE 1919' })
+      );
+      for (const x of [12.02, 15.66]) box(g, x, 1.83, 1.092, 0.105, 2.217, 0.062, 0xb23434);
       box(g, 16.1, 1.831, -0.921, 6.82, 2.224, 0.163, 0x746d64);
       panel(g, 16.1, 1.831, -1.016, 6.68, 2.05, mat(0xffffff, { map: bulletinInside() }), PI);
       for (const at of [11.32, 12.51, 19.71, 21.12]) box(g, at, 1.854, -0.906, 0.192, 2.349, 0.175, ivory);
@@ -330,14 +364,16 @@ export function gate(g, obstacle) {
       7.78,
       { scale: 0.548, glow: 0.58 }
     );
-    box(g, s * 13.8, 3.94, 0.811, 4.62, 0.756, 0.392, 0x463b35);
-    panel(g, s * 13.8, 3.94, 1.017, 4.48, 0.65, led);
+    if (s < 0) {
+      box(g, s * 13.8, 3.94, 0.811, 4.62, 0.756, 0.392, 0x463b35);
+      panel(g, s * 13.8, 3.94, 1.017, 4.48, 0.65, led);
+    }
     for (const offset of [11.862, 15.313, 21.202])
       box(g, s * offset, 1.844, 0.905, 0.107, 2.594, 0.093, ivory);
     for (const offset of [15.338, 21.19])
       for (const y of [0.925, 2.112]) box(g, s * offset, y, 0.926, 0.17, 0.04, 0.214, bronze);
-    for (let i = 0; i < 4; i++) {
-      const bx = s * (8.47 + 0.768 * i);
+    for (let i = 0; i < 3; i++) {
+      const bx = s * (9.67 + 0.78 * i);
       cyl(g, bx, 0.445, 2.56, 0.044, 0.072, 0.89, 0x9c583f);
       for (const y of [0.553, 0.763]) cyl(g, bx, y, 2.56, 0.057, 0.057, 0.082, 0xe4d8b6);
     }
@@ -547,11 +583,11 @@ function pediment(g, h, c) {
 }
 // The two arcaded facades overlooking the historic garden.
 function arches(g, w, h, f, isHong, front, open) {
-  const clay = isHong ? 0xc5afa2 : 0xc1aa9d,
+  const clay = isHong ? 0xd2c2aa : 0xc1aa9d,
     edge = isHong ? 0x98887e : 0xa28578,
     cream = 0xe4e1d1;
-  const sill = mapped(tile(isHong ? '#e3dfcd' : '#d08f72', '#8e7e6834', 24, 8, 18));
-  const pillar = mapped(tile(isHong ? '#c9b7aa' : '#c7b0a5', '#66534540', 6, 32, 21), 1, 6);
+  const sill = mapped(tile(isHong ? '#e9e6d7' : '#d68561', '#8e7e6834', 24, 8, 18));
+  const pillar = mapped(tile(isHong ? '#c7b299' : '#ccc8bd', '#66534540', 6, 32, 21), 1, 6);
   const side = isHong ? 6.9 : 1.5;
   const split = isHong ? [1, 1, 1, 1, 0.52, 1, 0.52, 1, 1, 1, 1] : [1, 1, 1, 1, 1.68, 1, 1, 1, 1];
   const unit = (w - side * 2) / split.reduce((a, b) => a + b);
@@ -581,6 +617,16 @@ function arches(g, w, h, f, isHong, front, open) {
       box(g, xx, y + 0.605, 0.043, span - 0.44, 1.423, 0.032, sill);
       box(g, xx, y + story * 0.859, 0.126, span - 0.54, 0.123, 0.203, edge);
       if (isHong) {
+        // Visible bands of light tile wrap the windows. Compress the frames
+        // into the reveal and turn the AC pipes back towards the piers.
+        box(g, xx, y + 1.266, 0.158, span - 0.5, 0.064, 0.235, 0xaaa392);
+        box(g, xx, y + 3.039, 0.099, span - 0.48, 0.047, 0.172, 0xb1ac98);
+        const hand = k % 2 === 0 ? -1 : 1;
+        if ((k + i) % 8 !== 0) {
+          const pipeX = xx + hand * (span / 2 - 0.422);
+          box(g, pipeX, y + 1.715, 0.288, 0.046, 0.97, 0.047, 0x9a9285);
+          box(g, pipeX - hand * 0.186, y + 1.241, 0.289, 0.389, 0.053, 0.049, 0x969689);
+        }
         if (n >= 1 && (k + i) % 6 === 3)
           air(g, xx - (k % 2 === 0 ? -1 : 1) * (span * 0.5 - 0.91), y + story * 0.46, 0.38);
       }
@@ -634,6 +680,15 @@ function arches(g, w, h, f, isHong, front, open) {
       [0.542, 0.825, 0.103, 0.595, cream],
     ]) {
       box(g, 0, 2 * story + dy, z, width + 0.497, hh, d, c);
+    }
+    // A shallow shadow course separates the arched gallery from the upper facade.
+    for (const side of [-1, 1]) {
+      box(g, side * 12.92, 2 * story - 0.268, 0.9, 16.932, 0.086, 0.178, 0x786e61);
+      for (let k = 0; k < 4; k++) {
+        const xx = side * (6.41 + 4.193 * k);
+        box(g, xx, story + 0.886, 0.343, 3.716, 0.074, 0.207, 0xc2b8aa);
+        for (const u of [-1, 1]) box(g, xx + u * 1.746, story + 1.258, 0.331, 0.107, 0.709, 0.218, 0xe1d7bf);
+      }
     }
     box(g, 0, story * 1.5, 0.209, 8.386, story, 0.286, clay);
     gardenGlass(g, 0, story + 1.375, 0.381, 7.514, 2.766, 8, 0x424143, 4);
@@ -733,7 +788,7 @@ function gardenGlass(g, x, y, z, w, h, n, color = 0xadb0a6, style = 2) {
 }
 function adminGarden(g, h) {
   const story = h / 4;
-  const facing = tile('#e1cdb4', '#69564492', 27, 35, 23);
+  const facing = tile('#dfc9ad', '#82725f89', 24, 34, 23);
   const tileWing = mapped(facing, 1.12, 3.69);
   const lip = 0xc3ae96;
   // Left stair and offices. The opposite wing is mostly opaque, with one slit at the outer edge.
@@ -757,6 +812,20 @@ function adminGarden(g, h) {
     if (i > 0) {
       gardenGlass(g, 0, y, 0.082, 6.408, 2.126, 8);
       box(g, 0, y + 1.169, 0.112, 6.678, 0.137, 0.199, lip);
+    }
+  }
+  // Shaded transoms, deep reveals and a slim metal head above each office.
+  for (const [x, w, z] of [
+    [-8.074, 1.49, 0.196],
+    [-4.851, 2.46, 0.414],
+    [0, 6.408, 0.082],
+  ]) {
+    for (let i = x === 0 ? 1 : 0; i < 4; i++) {
+      const y = i * story + 2.038;
+      box(g, x, y + 1.016, z + 0.093, w + 0.206, 0.132, 0.248, 0xbca583);
+      box(g, x, y + 0.93, z + 0.049, w, 0.058, 0.132, 0x675e52);
+      for (const s of [-1, 1]) box(g, x + s * (w / 2 + 0.045), y, z + 0.069, 0.094, 2.116, 0.136, 0xe3cdae);
+      for (let k = 0; k < 3; k++) box(g, x, y + 0.672 + 0.095 * k, z + 0.066, w, 0.025, 0.044, 0x857e70);
     }
   }
   // Central vertical fins run across the spandrels between floors.
@@ -1050,6 +1119,10 @@ function changFace(g, w, h) {
     }
   }
   box(g, 0, h + 0.663, 0.3, w + 0.19, 0.137, 0.73, 0xb7a28b);
+  box(g, 0, h + 1.347, -1.174, w - 1.343, 1.304, 0.201, 0x807e73);
+  for (let k = 0; k <= 55; k++)
+    box(g, (k / 55 - 0.5) * (w - 1.293), h + 1.373, -1.025, 0.149, 1.438, 0.212, 0xcfc9ba);
+  box(g, 0, h + 2.098, -1.072, w - 1.076, 0.081, 0.294, 0xc5bcb0);
   box(g, 0, 0.342, 0.251, w, 0.677, 0.452, 0x937562);
 }
 function infoStreet(g, w, h) {
@@ -1095,32 +1168,16 @@ function campusTower(g, w, h, story, j) {
   for (let i = 0; i < 12; i++) {
     const y = i * story;
     if (!i && j % 2 === 0) {
+      // Leave the eight-metre opening and its transom to the 1F assembly.
       const centre = j === 0 ? -9.06 : 9.06;
-      for (const s of [-1, 1]) {
-        const span = W / 2 - 3 - s * centre;
-        panel(
-          g,
-          centre + s * (3 + span * 0.5),
-          story / 2,
-          0.148,
-          span,
-          story,
-          windows(Math.round(span / 1.14), 1)
-        );
-        box(g, centre + s * 2.89, 1.78, 0.64, 0.29, 3.56, 1.24, 0x68747c);
+      for(const side of [-1,1]){
+        const span=W/2-4.12-side*centre, x=centre+side*(4.12+span/2);
+        panel(g,x,story*.506,.148,span,story*.949,windows(Math.round(span/1.26),2));
+        for(const y of [.278,2.82,3.745])box(g,x,y,.198,span,.113,.238,0x858982);
+        for(let i=0;i<=Math.round(span/2.48);i++){
+          box(g,x+span*(i/Math.round(span/2.48)-.5),1.982,.216,.071,3.832,.192,0x929795);
+        }
       }
-      box(g, centre, 3.77, 1.82, 9.6, 0.183, 4.117, 0x686b68);
-      for (let k = -4; k <= 4; k++) box(g, centre + k, 3.883, 1.81, 0.884, 0.054, 3.96, 0x90a59e);
-      if (j === 0)
-        panel(
-          g,
-          centre,
-          3.425,
-          3.811,
-          6.27,
-          0.534,
-          label('中商大樓', '#5c5651', '#ffefca', 11.74, { spaced: true, scale: 0.79 })
-        );
       continue;
     }
     const gold = i > 0 && i <= 8,
@@ -1614,6 +1671,25 @@ export function building(g, def, obstacle) {
     if (!gym) {
       box(plane, 0, h + 0.391, 0.05, width + 0.341, 0.88, 0.51, wall);
       box(plane, 0, h + 0.891, 0.062, width + 0.541, 0.157, 0.681, trim);
+    }
+    if (front && kind === 'chang' && part === 'link') {
+      // End of the sightline through the gate. Pale posts and paired rows of
+      // dark transoms flank a single entrance canopy.
+      const brick = mapped(terracotta, 2.9, 0.55);
+      for (let i = 1; i < f; i++) {
+        const y = story * i;
+        for (let k = 0; k < count; k++) {
+          const x = pitch * (k + 0.5) - width / 2;
+          panel(plane, x, y + 0.557, 0.59, pitch - 0.354, 0.906, brick);
+          box(plane, x, y + 2.683, 0.185, pitch - 0.353, 0.073, 0.235, 0x584a40);
+          for (let m = -1; m <= 1; m++)
+            box(plane, x + m * 0.897, y + 2.096, 0.155, 0.055, 1.913, 0.222, 0x584c43);
+        }
+      }
+      for (let k = 0; k <= count; k++) {
+        const x = -width / 2 + k * pitch;
+        box(plane, x, (h + story) / 2, 0.579, 0.41, h - story, 0.131, 0xddc8b3);
+      }
     }
     if (front) portal(group(plane, axis), name, open, width);
     if (front && (library || kind === 'tech'))

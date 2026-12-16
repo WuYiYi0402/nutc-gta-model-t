@@ -4,6 +4,8 @@ import { rides, trips } from './rides.js';
 import { locationAt } from './nav.js';
 
 const icons = {
+  bus: 'M4 17h16V7q0-4-4-4H8Q4 3 4 7ZM4 7h16M4 13h16M7 15h1m8 0h1M6 17v3m12-3v3',
+  food: 'M3 6h18L18 3H6ZM4 6v3a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0V6M5 11v9h14v-9M9 20v-5h6v5',
   friends: 'M15 20v-2a6 6 0 0 0-12 0v2M9 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8M16 4a4 4 0 0 1 0 7m2 2q4 1 4 7',
   car: 'M3 17v-5l3-7h12l3 7v5ZM4 17v3m16-3v3M4 11h16M6 14h2m8 0h2',
   camera: 'M3 7h4l2-3h6l2 3h4v13H3ZM12 17a4 4 0 1 0 0-8 4 4 0 1 0 0 8',
@@ -41,6 +43,31 @@ const stories = [
   '跑彎道的時候也別忘了節奏。我在起點等你！',
   '我們今天來拍四張合照吧，每一站都換個姿勢。',
   '我在等人一起打球。可以先找塊空地傳球，或直接去球館練投。',
+  '今天想喝七盞茶，從這裡走幾步就到了。',
+  '你也剛從學校出來嗎？',
+  '我在找眼鏡行，沿這排走走看。',
+  '今天想逛鞋店，陪我去嗎？',
+  '去一中街之前我想先買一杯茶。',
+  '前面就是六巷口，我上次在那裡吃福州包。',
+  '走到底就到一中街了。',
+  '我剛買了滷味，等一下要回學校。',
+  '你想先散步還是去逛街？',
+  '穿過中商一樓就能往校門走。',
+  '站在中商前面拍照很好看。',
+  '我在等同學，中友的柱子都好像。',
+  '剛才走過 A 棟，你有看到嗎？',
+  '往臺中科大的車在百貨這一側搭。',
+  '對面就是中友，過馬路記得走行穿線。',
+  '回學校可以搭 6 路。',
+  '公園的樹蔭底下好涼！',
+  '我在等公車，你也要回學校嗎？',
+  '往中友要到公園那邊搭喔。',
+  '從這裡搭車可以去臺中公園。',
+  '我剛從天橋走過來。',
+  '往中友的站牌在這排店前。',
+  '我打算去漢堡王點外帶。',
+  '再往前走就到中友了。',
+  '上天橋可以看到整條三民路。',
 ];
 function button(el, label, fn, id, style = '') {
   const b = document.createElement('button');
@@ -166,6 +193,10 @@ export function pocket(api) {
       api.hub,
       'events'
     ).disabled = state.driving;
+    row(pageEl, '6 路公車', '往中友百貨、臺中公園', 'bus', api.startBus, 'bus').disabled =
+      state.driving || !!jobs.current;
+    row(pageEl, '街邊外帶', api.food.status(), 'food', api.food.list, 'food').disabled =
+      state.driving || !!jobs.current;
     const footer = document.createElement('div');
     footer.className = 'phoneFoot';
     footer.textContent =

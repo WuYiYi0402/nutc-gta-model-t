@@ -73,7 +73,7 @@ button:disabled {
 }
 #hud {
   pointer-events: none;
-  background: linear-gradient(180deg, #02142e52 0%, #07132900 21%, #07132900 71%, #05101e59 100%);
+  background: linear-gradient(180deg, #04152b38, transparent 17%, transparent 76%, #0311245c);
   text-shadow: 0 1px 5px #0a192e80;
 }
 #hud button,
@@ -95,7 +95,6 @@ header {
   left: var(--pad);
   right: var(--pad);
 }
-.brand,
 .topactions,
 .topactions button,
 .place,
@@ -109,10 +108,6 @@ header {
 .head button {
   display: flex;
   align-items: center;
-}
-.brand {
-  gap: 20px;
-  filter: drop-shadow(0 2px 5px #09203945);
 }
 .wordmark {
   font:
@@ -139,36 +134,6 @@ header {
   margin-right: 6px;
   width: 9px;
 }
-.campus {
-  border-left: 1px solid #ffffff75;
-  padding-left: 18px;
-  line-height: 1.1;
-}
-.campus b {
-  display: block;
-  font-weight: 800;
-  font-size: 17px;
-  letter-spacing: 0.095em;
-}
-.campus small {
-  display: flex;
-  align-items: center;
-  font-size: 12px;
-  letter-spacing: 0.13em;
-  font-weight: 600;
-  margin-top: 7px;
-}
-.campus small span {
-  width: 4px;
-  height: 4px;
-  margin: 0 9px 0 7px;
-  border-radius: 50%;
-  background: var(--gold);
-}
-.topactions {
-  gap: 10px;
-}
-.topactions button,
 .head button {
   justify-content: center;
   width: 44px;
@@ -178,15 +143,6 @@ header {
   background: #0f1d30ab;
   border-radius: 13px;
   backdrop-filter: blur(10px);
-}
-#clock {
-  width: auto;
-  gap: 9px;
-  padding: 0 15px 0 12px;
-  font:
-    bold 18px Arial,
-    sans-serif;
-  font-variant-numeric: tabular-nums;
 }
 #clock svg,
 #quest svg,
@@ -198,7 +154,6 @@ header {
 section small {
   color: var(--gold);
 }
-.topactions button:hover,
 .head button:hover,
 .options button:hover,
 #tour button:hover {
@@ -616,9 +571,6 @@ footer {
   :root {
     --pad: 15px;
   }
-  .brand {
-    gap: 12px;
-  }
   .wordmark {
     font-size: 28px;
     letter-spacing: -2px;
@@ -631,32 +583,10 @@ footer {
   .wordmark i:last-of-type {
     width: 6px;
   }
-  .campus {
-    padding-left: 9px;
-  }
-  .campus b {
-    font-size: 13px;
-  }
-  .campus small {
-    font-size: 10px;
-    margin-top: 4px;
-  }
-  .topactions {
-    gap: 5px;
-  }
-  .topactions button,
   .head button {
     width: 34px;
     height: 34px;
     border-radius: 9px;
-  }
-  .topactions svg {
-    width: 17px;
-  }
-  #clock {
-    padding: 0 8px;
-    font-size: 14px;
-    gap: 5px;
   }
   #quest {
     top: 61px;
@@ -735,9 +665,6 @@ footer {
   }
 }
 @media (max-width: 550px) {
-  .campus {
-    display: none;
-  }
   .mapsplit {
     grid-template-columns: auto;
     margin: 10px 0;
@@ -1053,6 +980,7 @@ footer {
     padding: 18px;
   }
 }
+#walkTo,
 #visit {
   width: 100%;
   font: inherit;
@@ -1169,15 +1097,6 @@ footer {
 }
 
 /* Campus activities. Keep the playfield unobstructed during a challenge. */
-#activities {
-  width: auto;
-  padding: 0 13px;
-  background: var(--gold);
-  color: #112036;
-  gap: 7px;
-  border-color: #ffe68a;
-}
-#activities kbd,
 #nearby kbd,
 #perform kbd {
   border: 0;
@@ -1276,8 +1195,7 @@ footer {
 }
 #lifeContent button.primary:hover,
 #keepBoard:hover,
-#activityHud #perform:hover,
-#activities:hover {
+#activityHud #perform:hover {
   background: #ffe179;
 }
 #lifeContent .activitiesGrid button {
@@ -1517,25 +1435,11 @@ footer {
   color: #ffae91;
 }
 @media (max-width: 850px) {
-  #activities kbd,
-  #activities b {
-    display: none;
-  }
-  #activities {
-    padding: 0 9px;
-  }
   #keys > div:nth-last-child(2) {
     display: none;
   }
 }
 @media (max-width: 700px), (max-height: 540px) {
-  #activities {
-    width: 34px;
-    padding: 0;
-  }
-  #snap {
-    width: 34px;
-  }
   #errand {
     top: 128px;
     font-size: 11px;
@@ -1633,13 +1537,6 @@ footer {
     height: 17px;
     width: 3px;
   }
-  #clock {
-    padding: 0 4px;
-    width: 34px;
-  }
-  #clock b {
-    display: none;
-  }
 }
 @media (max-width: 399px) {
   .wordmark i {
@@ -1650,11 +1547,6 @@ footer {
   header {
     left: 9px;
     right: 9px;
-  }
-}
-@media (min-width: 551px) and (max-width: 600px), (min-width: 701px) and (max-width: 950px) {
-  .brand .campus {
-    display: none;
   }
 }
 @media (max-height: 510px) {
@@ -1845,10 +1737,6 @@ footer {
   cursor: pointer;
 }
 
-#quest[hidden] ~ #keys .rideHint,
-#quest[hidden] ~ #touch #enter {
-  display: none;
-}
 #toast.roomArrival {
   top: calc(var(--pad) + 62px);
   left: var(--pad);
@@ -1896,21 +1784,7 @@ footer {
   left: var(--pad);
   color: #86f9da;
 }
-#phone {
-  position: relative;
-  width: auto;
-  gap: 5px;
-  padding: 0 11px;
-  color: #bbffec;
-  background: #103f43ed;
-  border-color: #85f5dd88;
-}
-#phone kbd {
-  font: bold 12px Arial;
-  border-color: #7be3c2a8;
-  color: #ddfff5;
-  padding: 3px 5px;
-}
+#phone { position: relative; }
 #phone.connected:after {
   content: '';
   position: absolute;
@@ -1921,9 +1795,6 @@ footer {
   top: -2px;
   width: 9px;
   height: 9px;
-}
-#phone:hover {
-  background: #216c63;
 }
 #lifeContent #pocketLink {
   color: #8af4d6;
@@ -2166,20 +2037,7 @@ footer {
 #hud:has(#tripStatus:not([hidden])) #errand {
   display: none;
 }
-@media (max-width: 1050px) {
-  #phone b,
-  #phone kbd {
-    display: none;
-  }
-  #phone {
-    padding: 0;
-    width: 44px;
-  }
-}
 @media (max-width: 700px), (max-height: 540px) {
-  #phone {
-    width: 34px;
-  }
   #tripStatus {
     top: 125px;
     font-size: 12px;
@@ -2192,12 +2050,6 @@ footer {
   }
 }
 @media (max-width: 430px) {
-  .topactions {
-    gap: 4px;
-  }
-  .brand .campus {
-    display: none;
-  }
   #phoneScreen .appRow {
     gap: 9px;
   }
@@ -2208,37 +2060,6 @@ footer {
   .phoneHead {
     padding: 18px 2px 13px;
   }
-}
-@media (max-width: 389px) {
-  .topactions {
-    gap: 3px;
-  }
-  #phone,
-  .topactions button,
-  #activities,
-  #clock,
-  #snap {
-    width: 31px;
-  }
-  .brand .wordmark {
-    font-size: clamp(17px, 5.25vw, 20px);
-  }
-}
-#garage {
-  width: auto;
-  gap: 7px;
-  padding: 0 14px;
-  color: #172239;
-  background: #ffce36;
-  font-size: 14px;
-  white-space: nowrap;
-}
-#garage:hover {
-  background: #ffe994;
-}
-#garage svg {
-  width: 22px;
-  height: 22px;
 }
 #lifePane[data-kind='garage'] {
   width: min(760px, 94vw);
@@ -2337,15 +2158,6 @@ footer {
   font-size: 13px;
   padding: 8px 11px;
 }
-@media (max-width: 910px) {
-  #garage {
-    width: 38px;
-    padding: 0;
-  }
-  #garage b {
-    display: none;
-  }
-}
 @media (max-width: 680px) {
   .motorList {
     grid-template-columns: 1fr 1fr;
@@ -2381,21 +2193,6 @@ footer {
     font-size: 11px;
     margin-top: 12px;
   }
-  #garage {
-    width: 34px;
-  }
-}
-@media (max-width: 420px) {
-  .brand .wordmark {
-    display: none;
-  }
-  .topactions {
-    width: 100%;
-    justify-content: space-between;
-  }
-  #garage {
-    width: 32px;
-  }
 }
 @media (max-height: 520px) {
   .motorList {
@@ -2404,4 +2201,256 @@ footer {
   .motorPick span {
     display: none;
   }
+}
+
+.appRow i.bus {background:#198574}
+.appRow i.food {background:#bb682b}
+#lifePane[data-kind="transit"] .choices button {display:flex;align-items:center;justify-content:center;gap:12px}
+#lifePane[data-kind="transit"] .choices{counter-reset:station}
+#lifePane[data-kind="transit"] .choices button::before {counter-increment:station;content:counter(station);border:1px solid currentColor;border-radius:6px;font:700 12px Arial;line-height:20px;width:22px;}
+/* 6 路 ─ 在車上可拖動畫面，控制列只攔截按鈕。 */
+#busHud {position:fixed;inset:0;pointer-events:none;--mint:#80f4c4;--busInk:#101f29;}
+#busHud button {pointer-events:auto;touch-action:manipulation;}
+#busBoard,#busTicket,#busTools button {background:#0a1929ed;border:1px solid #ffffff35;box-shadow:0 6px 30px #06192640;backdrop-filter:blur(10px)}
+#busBoard {position:absolute;left:var(--pad);top:max(19px, env(safe-area-inset-top));width:min(354px,calc(100% - var(--pad)*2));padding:14px 17px 17px;border-radius:19px;}
+.busHeader,.busNext,#busRoute,#busTicket,#busTools{display:flex;align-items:center;}
+.busHeader{gap:11px;font-size:16px;letter-spacing:.03em;}
+.busHeader b{background:var(--mint);border-radius:7px;color:var(--busInk);font:bold 22px Arial;padding:3px 13px;}
+.busHeader small{margin-left:auto;color:#adbdc7;font-size:12px}
+.busNext{gap:9px;padding:11px 0 5px;line-height:1.2}
+.busNext span{font-size:13px;color:var(--mint);font-weight:700}
+.busNext b{font-size:21px;letter-spacing:.04em;}
+#busRoute{position:relative;justify-content:space-between;font-size:12px;color:#c6cdd3;padding-top:22px;font-weight:600}
+#busRoute::before{content:'';position:absolute;top:10px;height:3px;border-radius:5px;left:8%;right:8%;background:linear-gradient(to right,var(--mint) var(--travel),#5e7688 var(--travel))}
+#busRoute span{position:relative;}
+#busRoute span::before{content:'';position:absolute;width:9px;height:9px;top:-15px;left:50%;transform:translateX(-50%);border-radius:50%;background:#7e95a3;box-shadow:0 0 0 2px #152834}
+#busRoute .current {color:white}
+#busRoute .current::before{background:var(--mint);box-shadow:0 0 0 3px #305e57;}
+#busTools {position:absolute;right:var(--pad);top:max(19px, env(safe-area-inset-top));gap:7px}
+#busTools button{border-radius:13px;min-height:44px;font-size:14px;padding:0 14px;}
+#busTicket{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border-radius:17px;padding:8px;max-width:calc(100% - 24px);width:max-content;white-space:nowrap;gap:5px;}
+#busInfo{padding:8px 14px;font-size:15px;font-variant-numeric:tabular-nums;font-weight:600}
+#busAction{color:#191c22;background:#ffcf44;padding:14px 22px;border-radius:11px;min-height:49px;font-size:16px;}
+#busAction:disabled{background:var(--mint);color:#0c3a34}
+@media (hover:hover) and (min-width:760px) {#busAction:not(:disabled):before{content:"Q";border:1px solid #735717;padding:1px 5px;margin-right:9px;border-radius:4px;font:700 12px Arial}}
+@media(max-width:845px) {
+ #busBoard{left:12px;top:max(10px, env(safe-area-inset-top));width:min(345px,calc(100% - 24px));padding:11px 14px 12px}
+ #busTools{right:12px;gap:5px;top:max(10px, env(safe-area-inset-top))}
+ #busTools button{padding:0 10px;font-size:13px}
+ #busTicket{bottom:max(14px,env(safe-area-inset-bottom));flex-direction:column;min-width:min(290px,90%);gap:0}
+ #busAction{width:100%;padding:11px;}
+ #busInfo{font-size:14px}
+}
+@media(max-width:687px) {
+ #busTools {left:12px;right:auto;top:calc(max(10px, env(safe-area-inset-top)) + 149px);}
+ #busTools button{padding:0 9px;}
+ .busNext b{font-size:19px}
+}
+@media(max-height:485px){
+ #busTools{flex-direction:column;align-items:flex-end;left:auto;right:9px;top:9px}
+ #busBoard{width:min(318px,65%);padding:9px 12px;}
+ #busRoute {display:none}
+ .busNext {padding:6px 0 0}
+ .busNext b{font-size:17px}
+ #busTicket{flex-direction:row;gap:0;bottom:7px;padding:5px;}
+ #busInfo{font-size:13px;padding:6px 8px}
+ #busAction{min-height:43px;font-size:14px}
+}
+@media(max-width:765px) and (min-height:486px) {
+ #busTools {left:12px;right:12px;top:calc(max(10px, env(safe-area-inset-top)) + 144px);gap:4px;flex-wrap:wrap;}
+ #busTools button {padding:0 8px;font-size:13px;}
+ .busNext b{font-size:clamp(15px,4.8vw,19px)}
+ #busInfo{padding-inline:6px;font-size:clamp(12px,3.5vw,14px)}
+}
+@media(max-width:370px) {
+ #busTools button {padding:0 6px;font-size:12px;}
+}
+@media(max-height:485px) {
+ #busTools {gap:3px}
+ #busTools button{min-height:36px}
+ #busAction{width:auto}
+ #busTicket{left:12px;transform:none}
+}
+#busPad{display:none}
+@media (hover:hover) and (min-width:760px){
+ #busSeat::before,#busTurn::before{border:1px solid #99b7c6;border-radius:4px;padding:1px 4px;margin-right:6px;font:bold 11px Arial}
+ #busSeat::before{content:'E'}
+ #busTurn::before{content:'R'}
+}
+@media(pointer:coarse),(max-width:759px){
+ #busPad{display:grid;place-items:center;position:absolute;pointer-events:auto;touch-action:none;left:max(env(safe-area-inset-left),12px);bottom:max(env(safe-area-inset-bottom),22px);border-radius:50%;width:clamp(96px,28vw,119px);aspect-ratio:1;background:#162a4069;border:1.5px solid #fff8;backdrop-filter:blur(4px)}
+ #busPad div{width:42px;height:42px;background:#fffe;border-radius:50%;pointer-events:none;box-shadow:0 2px 9px #13263740}
+ #busPad:before{content:'⌃';position:absolute;top:3px;color:#fff;font:21px sans-serif}
+ #busHud.onFoot #busTicket{left:auto;right:max(env(safe-area-inset-right),12px);width:min(315px,calc(100% - clamp(96px,28vw,119px) - 38px));min-width:0;transform:none;flex-direction:column;white-space:normal;text-align:center;}
+ #busHud.onFoot #busAction{width:100%;white-space:nowrap;}
+ #busHud.onFoot #busInfo{padding:6px;font-size:clamp(12px,3.42vw,14px)}
+}
+@media(max-width:965px) and (min-height:486px){
+ #busTools{left:12px;right:12px;top:calc(max(10px, env(safe-area-inset-top)) + 148px);gap:4px;flex-wrap:wrap;}
+ #busTools button{padding:0 7px;font-size:clamp(12px,3.23vw,14px)}
+}
+@media(max-height:485px){
+ #busTools{right:10px;left:auto;top:10px;}
+ #busHud.onFoot #busTicket{right:110px;width:min(257px,calc(100% - 242px));}
+}
+#busGrip{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom));background:#0a1929ed;border:1px solid #ffffff35;color:var(--mint);border-radius:13px;min-height:47px;padding:0 16px;font-size:14px}
+@media (hover:hover) and (min-width:846px){
+ #busGrip:before{content:"G";border:1px solid #99b7c6;border-radius:4px;padding:1px 4px;margin-right:7px;font:bold 11px Arial}
+}
+@media(max-width:845px),(pointer:coarse){
+ #busGrip{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 130px);right:max(12px,env(safe-area-inset-right));}
+}
+@media(max-height:460px){#busGrip{bottom:100px;right:114px;}}
+#busHud.quiet #busGrip,#busHud.quiet #busBoard,#busHud.quiet #busTools,#busHud.quiet #busTicket {display:none}
+
+/* Free roam. The centre stays open for the scene and contextual prompts. */
+#hud .topactions {
+  border-radius: 24px;
+  background: #081525ad;
+  border: 1px solid #ffffff45;
+  box-shadow: 0 2px 12px #07121d2e;
+  backdrop-filter: blur(10px);
+  gap: 0;
+}
+#hud .topactions button {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+}
+#hud .topactions svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.9;
+}
+#hud .topactions #clock {
+  width: auto;
+  gap: 7px;
+  padding: 0 13px 0 16px;
+  font: 700 15px/1 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#hud #clock b { display: block; }
+#hud #audio { border-left: 1px solid #ffffff45; border-radius: 0 22px 22px 0; }
+#hud .topactions button:hover, #hud .topactions button:focus-visible {
+  color: var(--gold);
+  background: #ffffff1a;
+}
+#hud #menu svg { width: 19px; }
+#hud #ride.offscreen {
+  left: var(--pad) !important;
+  top: auto !important;
+  bottom: calc(var(--pad) + clamp(149px, 13.7vw, 245px) + 15px);
+  translate: none;
+}
+#ride.offscreen:after { display: none; }
+#keys { transition: opacity .6s; }
+#keys.quiet { opacity: 0; }
+body:not(:has(#boot)) #keys > div { animation: settle 7s both; }
+@keyframes settle {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+#arrival {
+  position: absolute;
+  right: var(--pad);
+  bottom: calc(var(--pad) + 72px);
+  color: white;
+  text-align: right;
+  text-shadow: 0 2px 7px #07101b9e;
+  animation: district 4.7s both;
+}
+#arrival small {
+  font: 700 11px Arial, sans-serif;
+  letter-spacing: .2em;
+}
+#arrival strong {
+  display: block;
+  font-weight: 900;
+  font-size: clamp(30px, 3.4vw, 57px);
+  font-style: italic;
+  letter-spacing: .06em;
+}
+#arrival strong:after {
+  content: '';
+  display: block;
+  background: var(--gold);
+  width: 39%;
+  height: 4px;
+  margin: 6px 4px 0 auto;
+  transform: skewX(-22deg);
+}
+@keyframes district {
+  from { opacity: 0; transform: translateY(9px); }
+  13%, 73% { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-5px); }
+}
+#tour #trackTour, #walkTo { color: #a6f6db; background: #133d40; border: 1px solid #59c4ae70; }
+#walkTo, #visit { margin-top: 9px; }
+#tour #trackTour:hover { background: #21595b; }
+#tour #returnRoute { color: #ffda81; }
+#tour select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+#tour { min-width: 0; }
+#boot { background: radial-gradient(ellipse at 46% 29%, #182f47, #050d16); }
+#boot:after {
+  content: '';
+  width: 165px;
+  height: 3px;
+  background: linear-gradient(100deg, #ffffff20 27%, #ffce36 50%, #ffffff20 73%) 100% / 300%;
+  animation: loading 1.3s linear infinite;
+}
+@keyframes loading { to { background-position: 0%; } }
+@media (pointer: coarse) {
+  #arrival { bottom: calc(var(--pad) + 168px); }
+  #hud .topactions button { width: 42px; height: 42px; }
+  #enter:not([hidden]) { border: 2px solid var(--gold); color: #ffdd79; background: #071728ac; }
+}
+@media (max-width: 550px) {
+  #hud .topactions button { width: 41px; height: 42px; }
+  #hud .topactions #clock { gap: 4px; padding: 0 8px 0 11px; font-size: 14px; }
+  #hud .topactions svg { width: 19px; height: 19px; }
+  #arrival small { font-size: 9px; }
+  #arrival strong { font-size: 29px; }
+  #quest { top: 70px; }
+}
+@media (max-width: 368px) {
+  #hud .topactions #clock { width: 41px; padding: 0; }
+  #hud #clock b { display: none; }
+  #hud .topactions button { width: 39px; }
+}
+@media (max-height: 490px) {
+  #arrival { display: none; }
+  #hud #ride.offscreen { bottom: 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #arrival { display: none; }
+  #boot:after { animation: none; }
+}
+#pausePane .options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#pausePane .options button { min-height: 44px; }
+#controls {
+  margin: 14px 0;
+  border-top: 1px solid #ffffff25;
+  border-bottom: 1px solid #ffffff25;
+}
+#controls summary {
+  padding: 15px 2px;
+  font-size: 14px;
+  color: #dfe9f3;
+  cursor: pointer;
+}
+#controls .guide { margin: 0 0 12px; }
+#lookDot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 3px #000;
 }

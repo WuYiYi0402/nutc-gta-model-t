@@ -1,3 +1,5 @@
+import { eastInset } from './grove.js';
+import { pavers } from './gatePaving.js';
 import { campusMark } from './campusMark.js';
 import {
   T,
@@ -19,6 +21,7 @@ import {
   rand,
   pick,
   grain,
+  withSeed,
   mapped,
   blob,
 } from './kit.js';
@@ -75,8 +78,8 @@ export function brokenStone() {
           '#d3d0bf',
           '#b8b9aa',
           '#d8cab9',
-          '#838780',
-          '#a7a294',
+          '#718385',
+          '#939c96',
           '#ccbea9',
           '#d4beb0',
         ]);
@@ -125,8 +128,7 @@ function word(g, str, x, y, z, h, w, color) {
   const letters = {
     T: [
       [0, 0, 10, 3],
-      [3, 3, 4, 8],
-      [3, 12, 4, 4],
+      [3, 3, 4, 13],
     ],
     I: [[2.3, 0, 5.4, 16]],
     H: [
@@ -226,11 +228,11 @@ function word(g, str, x, y, z, h, w, color) {
 function schoolSign(g, obstacle) {
   const z = -33.46;
   const b = group(g, 0, 0.046, z);
-  const blue = 0x1831a4,
+  const blue = 0x1722a3,
     white = 0xfaf9f6;
   box(b, 0, 0.076, 0, 2.87, 0.152, 0.656, 0x1b3692);
   rounded(b, 0, 0.566, -0.099, 2.36, 0.833, 0.188, 0.137, white);
-  rounded(b, 0, 0.416, 0.095, 2.268, 0.448, 0.035, 0.083, 0x8f949e);
+  rounded(b, 0, 0.416, 0.095, 2.268, 0.448, 0.035, 0.083, 0x898e9c);
   rounded(b, 0, 0.927, -0.093, 2.499, 0.594, 0.21, 0.127, white);
   rounded(b, 0, 1.298, -0.084, 1.61, 0.26, 0.184, 0.05, white);
   panel(
@@ -382,7 +384,13 @@ function grades(g, obstacle) {
     3.37,
     mapped(tile('#b7b2a9', null, 0, 0, 63), 1.65, 1)
   );
-  flat(g, 0, 0.061, -32.86, 0.179, 3.363, mapped(tile('#b88d76', '#8f7563', 1, 15, 15), 1, 1));
+  flat(g, 0, 0.061, -32.86, 0.238, 3.363, mapped(tile('#b88d76', '#8f7563', 2, 15, 15), 1, 1));
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 12; k++)
+      box(g, side * (5.65 + 0.366 * k), 1.143, -31.46, 0.012, 0.009, 0.376, 0x867a6b);
+    for (let k = 0; k < 18; k++)
+      box(g, side * half, 0.806, -33.19 - 0.534 * k, 0.282, 0.012, 0.012, 0x837b71);
+  }
   // Globe lamp beside the entrance wall on the west side.
   const lamp = group(g, -6.29, 0, -32.29);
   cyl(lamp, 0, 2.014, 0, 0.051, 0.086, 3.94, 0x77654e, 12);
@@ -399,8 +407,8 @@ function grades(g, obstacle) {
 }
 // Vertical-axis rotor, panel and interpretation plate by the garden seating.
 function solarLamp(g, obstacle) {
-  const x = 14.2,
-    z = -45.8,
+  const x = 19.89 - eastInset,
+    z = -43.26,
     b = group(g, x, 0, z, -PI / 2);
   const metal = 0xa2acb5;
   box(b, 0, 0.049, 0, 1.57, 0.086, 1.35, 0x869056);
@@ -471,6 +479,7 @@ function solarLamp(g, obstacle) {
 }
 function serviceLanes(g) {
   const brick = mapped(tile('#938b78', '#5d574c88', 18, 28, 28, true), 1.9, 16);
+  const east = withSeed(2904, () => mapped(pavers(false), 3.85, 30.42));
   const drain = mat(0xffffff, {
     map: canvas(128, 1024, (c, w, h) => {
       c.fillStyle = '#777772';
@@ -491,7 +500,7 @@ function serviceLanes(g) {
     [30.89, 9.85],
     [-33.85, 10.55],
   ]) {
-    flat(g, x, 0.042, -46, w, 78, brick);
+    flat(g, x, 0.042, -46, w, 78, x > 0 ? east : brick);
     for (const side of [-1, 1]) {
       const xx = x + (w / 2 - 0.241) * side;
       flat(g, xx, 0.047, -46, 0.32, 78, drain);

@@ -1,11 +1,13 @@
+import {roadMin,roadMax} from './transitPlan.js';
 import { entryRise } from './approaches.js';
 // Metres. The origin is the main gate. Local -Z follows the Sanmin garden axis.
 // Sanmin Rd runs about 20.65° east of north. The true-north arrow is rotated accordingly.
 export const northAngle = (69.35 * Math.PI) / 180;
-export const bounds = { x: 18, z: -116, w: 450, d: 328 };
+export const bounds = { x: 18, z: -67, w: 450, d: 434 };
 export const roads = { front: 17, raceFront: 13.36, back: -261, west: -191, east: 186 };
-export const limits = [-199, 228, -270, 43.5];
-export const initial = { x: -1.25, z: 18.4, yaw: 0, cx: -4.75, cz: 14.99, cyaw: Math.PI / 2 };
+export const limits = [roadMin, roadMax, -270, 136.1];
+// Stand on the gate paving, clear of Sanmin traffic. The car is at the school-side curb.
+export const initial = { x: -0.87, z: 4.96, yaw: -0.06, pitch: 0.091, cx: -4.86, cz: 8.38, cyaw: Math.PI / 2 };
 export const track = { x: 97.5, z: -96, r: 19, straight: 100 - 19 * Math.PI };
 // Left looking into Hongye from the garden is toward decreasing Z.
 export const gymLinkZ = -42.96;

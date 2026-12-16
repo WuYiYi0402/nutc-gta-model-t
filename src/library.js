@@ -1,7 +1,10 @@
+import { concourse, entranceDoors } from './zhongshang.js';
 import { cutStairs } from './stairModels.js';
 import { libraryGround } from './groundHalls.js';
 import {
   PI,
+  T,
+  withSeed,
   group,
   box,
   panel,
@@ -67,18 +70,6 @@ function booth(g, x, z, id) {
   box(g, x + 0.485, 1.07, z + 0.137, 0.18, 0.06, 0.11, 0xd0c6af);
   tag(g, x, 2.672, z + 0.096, 1.43, 0.42, id);
 }
-function elevators(g, i, s, z = 22) {
-  const b = group(g, s * 16, 0, z, (-s * PI) / 2);
-  box(b, 0, 1.95, -3.25, 12, 3.9, 6.5, 0xbeb1a1);
-  for (const x of [-2, 2]) {
-    box(b, x, 1.32, 0.09, 2.5, 2.64, 0.21, 0x545054);
-    for (const j of [-1, 1]) box(b, x + j * 0.545, 1.25, 0.181, 1.074, 2.5, 0.098, 0xa5a9aa);
-    tag(b, x, 2.89, 0.108, 0.655, 0.321, String(i) + ' F', '#292f37', '#ffb454');
-  }
-  box(b, 0, 1.21, 0.089, 0.157, 0.495, 0.042, 0x4b504f);
-  box(b, 0, 1.277, 0.121, 0.077, 0.072, 0.036, lights);
-  tag(b, 0, 2.45, 0.12, 0.8, 0.88, String(i), '#466666', '#ffedc3');
-}
 function readingTable(b, x, z) {
   box(b, x, 0.805, z, 3.41, 0.087, 1.178, 0xb98759);
   box(b, x, 0.975, z, 3.4, 0.34, 0.066, 0xd4c7ae);
@@ -116,76 +107,165 @@ function computer(g, x, z) {
   panel(g, x, 1.34, z + 0.067, 0.785, 0.44, litGlass);
   box(g, x, 0.888, z + 0.35, 0.671, 0.055, 0.249, 0x595452);
 }
+// Low double-sided periodical displays, visible through the entrance. Keep
+// the central approach to the dedicated lift free, including the return trip.
+function magazines(g, block, x, z, heading) {
+  const rack = group(g, x, 0, z, -PI / 2);
+  box(rack, 0, 0.702, 0, 3.031, 1.291, 0.603, 0xae784b);
+  box(rack, 0, 1.375, 0, 3.204, 0.079, 0.926, 0xe4bc86);
+  box(rack, 0, 0.148, 0, 2.92, 0.169, 0.793, 0x594639);
+  const covers = [0xe4b963, 0xa3bcab, 0xb03930, 0x4b6882, 0xb7b9bc, 0xd6d0ab];
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 3; k++) {
+      const shelf = group(rack, 0, 0.439 + k * 0.346, 0.339 * s, s === 1 ? 0 : PI);
+      for (let j = -5; j <= 5; j++) {
+        const u = j * 0.261,
+          v = (j + 5 + 3 * k + (s + 1)) % 6;
+        box(shelf, u, 0, 0.022, 0.237, 0.303, 0.031, covers[v]).rotation.x = -0.183;
+        box(shelf, u, 0.098, 0.026, 0.168, 0.028, 0.026, v % 2 ? 0xf8ebd6 : 0x4c463d);
+        box(shelf, u, -0.022, 0.049, 0.149, 0.105, 0.018, covers[(v + k + 1) % 6]).rotation.x = -0.183;
+      }
+      box(shelf, 0, -0.15, 0.046, 3.094, 0.049, 0.184, 0xe2b683);
+    }
+    box(rack, s * 1.516, 0.799, 0, 0.079, 1.149, 0.859, 0xc19a6b);
+  }
+  box(rack, 0, 1.537, 0, 1.492, 0.308, 0.072, walnut);
+  tag(rack, 0, 1.537, 0.039, 1.448, 0.27, heading, '#53483b');
+  block(x, z, 1.014, 3.228, 1.694);
+}
+function libraryEntry(g, block, b) {
+  // Translucent glazing behind the white grilles, orange left jamb and display at right.
+  const white = 0xece9e2;
+  box(b, 2.989, 3.377, 0.606, 1.687, 0.962, 0.208, 0x242629);
+  tag(b, 2.989, 3.515, 0.723, 1.49, 0.431, 'NUTC  LIBRARY', '#1c3d53', '#fff4d6');
+  tag(b, 2.989, 3.169, 0.725, 1.49, 0.236, '閱 讀　・　展 覽', '#ebc161', '#223449');
+  for (const side of [-1, 1]) {
+    const x = side * 1.326;
+    box(b, x, 1.135, -1.343, 0.102, 0.369, 1.199, 0xa6b7b1);
+    box(b, x, 1.339, -1.332, 0.139, 0.063, 1.223, 0xb4c7c4);
+    box(b, x, 1.384, -0.935, 0.141, 0.043, 0.361, 0x343e3d);
+    box(b, x, 1.407, -0.871, 0.084, 0.013, 0.046, 0x34cc87);
+    box(b, side * 2.735, 0.138, 0.451, 2.429, 0.154, 0.118, 0x6a6e69);
+    tag(b, side * 1.676, 1.651, 0.426, 0.31, 0.389, side > 0 ? '出' : '入', '#f5f0df', '#335451');
+  }
+  box(b, -3.692, 1.542, 0.493, 0.466, 3.031, 0.251, 0xdc7127);
+  box(b, 0, 2.992, 0.413, 7.902, 0.093, 0.092, white);
+  flat(b, 0, 0.09, -0.144, 2.981, 0.412, 0x929993);
+  for (const x of [-1.25, 1.25]) box(b, x, 2.914, 0.372, 0.371, 0.094, 0.109, 0x6c6f6c);
+  const panelFloor = withSeed(143, () =>
+    canvas(512, 512, (c, w, h) => {
+      c.fillStyle = '#f3eddf';
+      c.fillRect(0, 0, w, h);
+      for (let j = 0; j < 5; j++)
+        for (let i = 0; i < 5; i++) {
+          c.fillStyle = (j + 2 * i) % 3 === 0 ? '#e5dfd1' : '#f0eee1';
+          c.fillRect(i * 102.4, j * 102.4, 102, 102);
+          c.strokeStyle = '#99978b88';
+          c.lineWidth = 1.7;
+          c.strokeRect(i * 102.4, j * 102.4, 102.4, 102.4);
+        }
+      c.shadowBlur = 16;
+      c.fillStyle = '#ffffffa0';
+      c.shadowColor = '#ffffff';
+      for (let i = 0; i < 3; i++) c.fillRect(163, 219 + i * 26, 185, 16);
+      grain(c, w, h, 12);
+    })
+  );
+  const reflection = mapped(panelFloor, 9, 11);
+  reflection.emissive.setHex(0x3b3427);
+  reflection.emissiveMap = reflection.map;
+  flat(g, 8.691, 0.068, 10.603, 26.6, 34.188, reflection);
+  const light = new T.MeshBasicMaterial({ color: 0xfffef9 });
+  for (let i = 0; i < 8; i++)
+    for (let j = 0; j < 10; j++) {
+      const x = -3.085 + i * 3.24,
+        z = -4.415 + j * 3.249;
+      if (z > 21 && x > 11) continue;
+      box(g, x, 3.812, z, 1.487, 0.063, 0.523, 0x918c80);
+      for (const gap of [-0.169, 0, 0.169]) box(g, x, 3.765, z + gap, 1.416, 0.043, 0.131, light);
+      if ((i + 2 * j) % 5 === 1) box(g, x + 1.214, 3.826, z, 0.596, 0.04, 0.594, 0xbdb9b1);
+    }
+  magazines(g, block, 8.115, 13.145, '新 書 展 示');
+  magazines(g, block, 11.153, 13.145, '現 期 期 刊');
+  magazines(g, block, 15.324, 17.739, '期 刊 選 讀');
+  for (const x of [6.189, 14.641]) {
+    box(g, x, 1.954, 9.843, 0.722, 3.809, 0.722, 0xd8d4c9);
+    box(g, x, 0.184, 9.843, 0.747, 0.25, 0.747, 0x826e58);
+    block(x, 9.843, 0.744, 0.744);
+  }
+  for (let j = 0; j < 4; j++) {
+    const z = 12.493 + j * 3.057;
+    box(g, 21.667, 1.122, z, 0.688, 2.136, 2.961, walnut);
+    panel(g, 21.31, 1.11, z, 2.842, 1.99, books, -PI / 2);
+    block(21.667, z, 0.698, 2.971, 2.184);
+  }
+  // Directional signs hang above the two service points, not in the walking path.
+  for (const [x, z, name] of [
+    [3.327, 21.492, '借 還 書 櫃 檯'],
+    [9.512, 16.397, '← 期刊區　　資訊檢索 ↑'],
+  ]) {
+    const counter = z > 20;
+    const f = group(g, x, 0, z, counter ? PI : -PI / 2);
+    box(f, 0, 2.961, 0, 3.391, 0.496, 0.116, 0x503e31);
+    tag(f, 0, 2.966, 0.068, 3.344, 0.446, name, counter ? '#94512a' : '#3f6360');
+    for (const s of [-1, 1]) box(f, s * 1.06, 3.527, 0, 0.021, 0.698, 0.021, 0x514c47);
+  }
+  for (const x of [-1.816, 1.853, 6.212]) {
+    for (let j = 0; j < 5; j++)
+      box(
+        g,
+        x,
+        1.231 + 0.059 * j,
+        22.46,
+        0.408,
+        0.056,
+        0.287,
+        [0x607d83, 0xd9c7a8, 0xb07a64][j % 3],
+        j * 0.091
+      );
+    box(g, x + 1.14, 1.464, 22.429, 0.361, 0.493, 0.067, 0x574740);
+    tag(g, x + 1.14, 1.495, 22.387, 0.324, 0.349, ' i ', '#ede8dc', '#70422d', PI);
+  }
+}
+
 function groundFloor(g, block, solid) {
   libraryGround({ g, block, sign: tag, story: 3.98 });
   // Full-length public passage. The entrance to the reading rooms is on its east side.
   for (const s of [-1, 1]) {
     solid(s * 22.27, 0, 0.46, 56);
-    solid(-17.28, s * 27.83, 10.44, 0.33);
-    solid(8.22, s * 27.83, 28.56, 0.33);
-    elevators(g, 1, -1, 22 * s);
-    block(-19.25, 22 * s, 6.63, 12);
-    box(g, -9.06, 3.77, s * 22, 0.57, 0.095, 2.49, lights);
-    tag(g, -13.74, 2.58, s * 27.62, 2.67, 0.488, '中商大樓  1F', '#405761', '#f7edd9', s > 0 ? PI : 0);
+    solid(-17.84, s * 27.83, 9.32, 0.33);
+    solid(8.78, s * 27.83, 27.44, 0.33);
   }
+  concourse(g, block, tag);
   solid(-4.81, -6.68, 0.304, 42.64);
   solid(-4.81, 24.28, 0.304, 7.44);
   const b = group(g, -4.813, 0, 17.6, -PI / 2);
   const glass = mat(0x95c2bc, { transparent: true, opacity: 0.245, depthWrite: false });
-  for (let j = 0; j <= 3; j++) flat(g, -6.27 - j * 2.88, 0.059, 0, 0.388, 55.52, 0x827560);
-  for (let j = -9; j <= 9; j++) flat(g, -10.406, 0.061, 2.88 * j, 10.816, 0.288, 0x827560);
-  for (const k of [-1, 1]) {
-    box(b, 1.03 * k, 3.751, 2.095, 1.227, 0.143, 0.613, 0x77716a);
-    for (let j = -2; j <= 2; j++) box(b, 1.03 * k + j * 0.223, 3.671, 2.095, 0.132, 0.037, 0.566, lights);
-  }
-
+  libraryEntry(g, block, b);
   for (const s of [-1, 1]) {
     box(b, 3.001 * s, 1.57, 0.199, 1.85, 3.14, 0.096, glass);
     box(b, 1.752 * s, 1.482, 0.317, 0.61, 2.964, 0.063, glass);
-    box(b, s * 1.441, 1.503, 0.392, 0.081, 3.012, 0.098, 0xbbbbb5);
+    box(b, s * 1.441, 1.503, 0.392, 0.081, 3.012, 0.098, 0xecece6);
     for (const y of [0.21, 0.842, 1.389, 1.971, 2.451, 2.884])
-      box(b, 2.695 * s, y, 0.395, 2.543, 0.07, 0.09, 0xb4b3ae);
+      box(b, 2.695 * s, y, 0.395, 2.543, 0.07, 0.09, 0xf0eee6);
     box(b, s * 1.79, 1.167, 0.459, 0.636, 0.079, 0.101, 0x383534);
     block(-4.814, 17.6 + s * 1.744, 0.604, 0.666);
     box(b, 4.563 * s, 1.912, 0.293, 1.03, 3.818, 0.683, 0xa49d90);
     for (const y of [0.281, 2.662]) box(b, 4.563 * s, y, 0.647, 1.036, 0.137, 0.059, 0x5d5146);
 
     block(-4.83, 17.6 + 3.001 * s, 0.46, 1.881);
-    for (let j = 0; j < 3; j++) box(b, s * (2.075 + j * 0.92), 1.562, 0.337, 0.104, 3.12, 0.104, 0x96988f);
+    for (let j = 0; j < 3; j++) box(b, s * (2.075 + j * 0.92), 1.562, 0.337, 0.104, 3.12, 0.104, 0xeaebe5);
 
-    box(b, 2.04 * s, 1.96, 0.514, 0.321, 3.92, 0.354, 0xd8762a);
-    tag(b, 2.04 * s, 1.67, 0.696, 0.267, 0.349, '↓', '#fffcf2', '#b93022');
+    box(b, 2.04 * s, 1.536, 0.514, 0.125, 2.94, 0.132, 0xe8e7de);
     box(b, 1.33 * s, 1.31, -1.331, 0.085, 0.067, 1.21, 0x4a4741);
     box(b, 1.33 * s, 1.12, -1.851, 0.125, 0.531, 0.15, 0x44413a);
     box(b, s * 1.325, 0.469, -1.314, 0.131, 0.938, 1.188, 0x93b0b7);
     block(-3.499, 17.6 + s * 1.325, 0.999, 0.124, 1.05);
   }
-  box(b, 0, 3.379, 0.25, 7.93, 0.748, 0.53, 0xe2853c);
-  tag(b, 0, 3.39, 0.537, 3.71, 0.643, '圖　書　館　 LIBRARY', '#e2853c', '#2b2524');
+  box(b, -0.967, 3.379, 0.25, 5.973, 0.748, 0.53, 0xe2853c);
+  tag(b, -0.674, 3.39, 0.537, 4.83, 0.643, '圖　書　館　 LIBRARY', '#e2853c', '#2b2524');
   tag(b, 0, 3.39, -0.045, 4.47, 0.51, '出 口　EXIT', '#355b59', '#ffffff', PI);
-  tag(g, -4.992, 2.43, 5, 4.052, 0.644, '展示區　 EXHIBITION', '#7a523d', '#fcf5e7', -PI / 2);
-  for (let j = 0; j < 5; j++) {
-    const z = j * 6.12 - 12.24;
-    const xx = j >= 3 ? -20.94 : j % 2 ? -17.99 : -15.99;
-    const stand = group(g, xx, 0, z, PI / 2);
-    box(stand, 0, 1.32, 0, 2.64, 2.367, 0.203, 0x6c6056);
-    box(stand, 0, 0.138, 0, 2.887, 0.276, 0.764, 0x756e62);
-    for (const a of [-1, 1])
-      tag(
-        stand,
-        0,
-        1.38,
-        a * 0.112,
-        2.401,
-        2.08,
-        ['校　史', '三　民', '商　學', '設　計', '資　訊'][j],
-        ['#51676a', '#6c7a58', '#984529', '#977a49', '#315566'][j],
-        '#efe6d1',
-        a === 1 ? 0 : PI
-      );
-    block(xx, z, 0.816, 2.91, 2.59);
-    for (const x of [-18, -9, 2, 11, 19]) box(g, x, 3.769, z, 0.635, 0.102, 2.361, lights);
-  }
+  tag(g, -5.067, 2.43, 5, 4.052, 0.644, '展示區　 EXHIBITION', '#7a523d', '#fcf5e7', -PI / 2);
   libraryLift(g, block, 1);
   solid(8.744, -21.68, 26.37, 12.64);
   solid(8.744, -10.83, 26.37, 9.062, 0xd9c09b);
@@ -358,18 +438,20 @@ export function buildLibrary(root, obstacle) {
         for (const j of [-1, 0, 1]) box(g, 8.96 * j, 1.943, s * 11.55, 0.39, 3.9, 0.39, 0xead4b4);
       }
     if (i >= 4) block(0, 0, 18.4, 23.4);
-    for (const s of [-1, 1]) {
-      for (let k = 0; k < 5; k++) {
-        box(g, s * 11.91, 3.797, k * 8 - 14.7, 0.53, 0.113, 2.32, lights);
-        box(g, k * 5 - 10, 3.797, s * 14.5, 1.99, 0.113, 0.496, lights);
+    if (i !== 1)
+      for (const s of [-1, 1]) {
+        for (let k = 0; k < 5; k++) {
+          box(g, s * 11.91, 3.797, k * 8 - 14.7, 0.53, 0.113, 2.32, lights);
+          box(g, k * 5 - 10, 3.797, s * 14.5, 1.99, 0.113, 0.496, lights);
+        }
+        box(g, s * 8, 3.797, 22, 2.8, 0.113, 0.585, lights);
       }
-      box(g, s * 8, 3.797, 22, 2.8, 0.113, 0.585, lights);
-    }
     if (i === 1) groundFloor(g, block, solid);
     if (i >= 10) upperLibrary(g, i, block, solid);
     cutStairs(g, 'zs', i, block);
     bake(g, false);
     levels[i] = { g, blocks };
+    if (i === 1) levels[i].openDoors = entranceDoors(g);
   }
   return levels;
 }

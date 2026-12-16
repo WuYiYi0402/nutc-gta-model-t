@@ -80,6 +80,7 @@ function city(g) {
       const x = side % 2 ? (side === 1 ? 212 : -218) : k * span - 205;
       const z = side % 2 ? k * span - 282 : side === 0 ? 46 : -287;
       if (side === 1 && z > -153 && z < -77) continue;
+      if (side % 2 && z > -40) continue;
       const b = group(g, x, 0, z, yaw);
       if (side === 0) {
         if (Math.abs(x + 10.16) < 18) continue;

@@ -2,6 +2,21 @@
 import { browser, file } from './browser.mjs';
 import { lanes } from '../src/lanes.js';
 import assert from 'node:assert/strict';
+// Cross the grey gate lane on foot and follow the mosaic, not the parallel
+// service road. Exercise the two sets of corner seats from both directions.
+const paths = [
+  ...lanes,
+  {
+    name: '弘業樓前拼石步道',
+    pts: [
+      [0, 3.2],
+      [0, -12.46],
+      [23.74, -12.46],
+      [23.74, -61.5],
+      [0, -61.5],
+    ],
+  },
+];
 const b = await browser();
 try {
   for (const touch of [false, true]) {
@@ -74,9 +89,9 @@ try {
       route();
       await frame();
       return { n, drawn, simulated, stuck, live };
-    }, lanes);
+    }, paths);
     console.log(touch ? 'mobile' : 'desktop', JSON.stringify(results));
-    assert.equal(results.n, lanes.length * 2);
+    assert.equal(results.n, paths.length * 2);
     assert(results.drawn >= results.n);
     assert.equal(results.live, 3);
     assert.deepEqual(results.stuck, []);

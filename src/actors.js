@@ -1,3 +1,5 @@
+import { jacketBody, sleeves, waist, trousers, sneakers, finishCloth, bindGarment } from './tailoring.js';
+import { makeHead } from './faces.js';
 import { locomotion, pelvis, thighLength, calfLength, sole } from './stride.js';
 import {
   T,
@@ -10,8 +12,6 @@ import {
   ball,
   bake,
   beam,
-  rock,
-  mesh,
   mat,
   canvas,
   label,
@@ -23,25 +23,6 @@ import {
   clamp,
 } from './kit.js';
 
-function loft(g, rows, c, n = 12) {
-  const vs = [],
-    indices = [];
-  for (let j = 0; j < rows.length; j++) {
-    const [y, w, d, x = 0, z = 0] = rows[j];
-    for (let i = 0; i < n; i++) {
-      const a = (i * TAU) / n;
-      vs.push(x + w * Math.cos(a), y, z + d * Math.sin(a));
-      const k = j * n + i,
-        l = j * n + ((i + 1) % n);
-      if (j) indices.push(k - n, k, l, l, l - n, k - n);
-      if (i > 0 && i < n - 1) {
-        if (!j) indices.push(0, i, i + 1);
-        if (j === rows.length - 1) indices.push(j * n, k + 1, k);
-      }
-    }
-  }
-  return surface(g, vs, indices, c);
-}
 const varsity = mat(0xffffff, {
   map: canvas(512, 512, (ctx, w, h) => {
     ctx.save();
@@ -67,253 +48,87 @@ const varsity = mat(0xffffff, {
   transparent: true,
   alphaTest: 0.1,
 });
-function patch(g) {
-  const vs = [],
-    uv = [],
-    indices = [];
-  for (let j = 0; j < 2; j++) {
-    for (let i = 0; i <= 12; i++) {
-      const a = (i / 12 - 0.5) * 1.7;
-      vs.push(Math.sin(a) * 0.231, 1.105 + j * 0.352, Math.cos(a) * (0.158 - j * 0.006) + 0.019 - j * 0.017);
-      uv.push(i / 12, j);
-      const k = j * 13 + i;
-      if (j && i) indices.push(k - 14, k - 13, k, k, k - 1, k - 14);
-    }
-  }
-  surface(g, vs, indices, varsity, uv);
-}
-export function person(hero = true, jacket) {
+
+export function person(hero = true, jacket, variant) {
   const root = group(),
     rig = group(root),
     chest = group(rig, 0, pelvis, 0),
-    body = group(chest, 0, -pelvis, 0),
-    head = group(body, 0, 1.687, -0.025);
-  const trim = 0x17243b,
-    cream = 0xfff2cf,
-    denim = hero ? 0x263852 : pick([0x3a5467, 0x253446, 0x5a5254, 0x51403b]);
+    body = group(chest, 0, -pelvis, 0);
+  const denim = hero ? 0x263852 : pick([0x3a5467, 0x253446, 0x5a5254, 0x51403b]);
   const coat =
     jacket ??
     (hero
-      ? 0xffb313
+      ? 0xf2aa22
       : pick([0x8a3a35, 0x2e9383, 0x385786, 0xfcdea8, 0xfc845c, 0x886196, 0xd9dded, 0x078a96]));
-  const hair = hero ? 0x211c24 : pick([0x583629, 0x222330, 0x402722]);
-  const skin = hero ? 0xc8875e : pick([0xd49471, 0x9c6347, 0xc07a54, 0xefb182]);
-  loft(
-    body,
-    [
-      [0.918, 0.192, 0.129],
-      [0.982, 0.197, 0.134],
-      [1.02, 0.226, 0.156],
-      [1.13, 0.209, 0.147],
-      [1.287, 0.222, 0.156, 0, -0.011],
-      [1.426, 0.246, 0.143, 0, -0.022],
-      [1.49, 0.225, 0.123, 0, -0.022],
-      [1.548, 0.098, 0.094, 0, -0.021],
-    ],
-    coat,
-    16
-  );
-  cyl(body, 0, 1.545, -0.022, 0.079, 0.101, 0.203, skin);
-  cyl(body, 0, 1.52, -0.018, 0.12, 0.16, 0.055, trim, 16);
-  if (hero) {
-    for (const [h, c] of [
-      [0.909, trim],
-      [0.93, cream],
-      [0.951, trim],
-      [0.973, trim],
-    ])
-      loft(
-        body,
-        [
-          [h - 0.012, 0.206, 0.139],
-          [h + 0.012, 0.207, 0.14],
-        ],
-        c,
-        16
-      );
-    patch(body);
-    box(body, 0, 1.213, -0.172, 0.022, 0.52, 0.014, trim);
-    for (let i = 0; i < 6; i++) ball(body, 0, 1.01 + i * 0.083, -0.186, 0.011, 0.011, 0.007, 0xefcb7d, 7);
-    for (const s of [-1, 1])
-      beam(body, V(s * 0.177, 1.149, -0.088), V(s * 0.111, 1.028, -0.134), 0.013, trim);
-  }
-  loft(
-    head,
-    [
-      [-0.132, 0.069, 0.083, 0, -0.032],
-      [-0.099, 0.103, 0.114, 0, -0.023],
-      [-0.024, 0.116, 0.133],
-      [0.052, 0.125, 0.127],
-      [0.108, 0.11, 0.099],
-      [0.146, 0.05, 0.058],
-    ],
-    skin
-  );
-  for (const s of [-1, 1]) {
-    ball(head, s * 0.117, -0.018, 0, 0.026, 0.047, 0.027, skin);
-    ball(head, s * 0.047, -0.022, -0.125, 0.012, 0.01, 0.009, 0x201c2b);
-    box(head, s * 0.047, 0.001, -0.125, 0.05, 0.01, 0.01, hair);
-  }
-  ball(head, 0, -0.047, -0.13, 0.018, 0.021, 0.023, skin);
-  box(head, 0, -0.087, -0.134, 0.042, 0.006, 0.005, 0x813f30);
-  ball(head, 0, 0.063, 0.017, 0.142, 0.126, 0.154, hair, 12);
-  ball(head, 0, 0.007, 0.073, 0.117, 0.11, 0.082, hair, 10);
-  if (hero) {
-    for (let i = 0; i < 31; i++) {
-      const a = rand(0, TAU),
-        y = rand(0.001, 0.132);
-      const r = 0.118 * (1 - y * 2);
-      const lock = rock(
-        head,
-        r * Math.sin(a),
-        y + (Math.cos(a) < 0 ? 0.037 : 0),
-        0.02 + Math.cos(a) * r,
-        0.05,
-        0.076,
-        0.07,
-        pick([hair, 0x191922, 0x2b2326, 0x36282a])
-      );
-      lock.rotation.set(rand(-0.7, 0.7), a, rand(-1.24, 0.48));
-    }
-    for (let j = 0; j < 10; j++)
-      rock(head, rand(-0.1, 0.1), 0.15, rand(-0.075, 0.07), 0.049, 0.074, 0.057, hair).rotation.z = -0.64;
-  }
-  body.remove(head);
+  const hair = hero ? 0x231d1e : pick([0x492f22, 0x211d24, 0x392726]);
+  const skin = hero ? 0xdca07f : pick([0xe3ad8c, 0xb57958, 0xd79b78, 0xeebb95]);
+
+  const style = hero ? 0 : (variant ?? Math.floor(rand(0, 4))) % 4;
+  const outfit = { hero, skin, denim, coat, style, varsity };
+  jacketBody(body, outfit);
   bake(body);
-  body.add(head);
-  bake(head);
+  const head = group(body, 0, 1.687, -0.039);
+  head.scale.setScalar(1.035);
+  const blink = makeHead(head, skin, hair, style, hero, hero ? 9244 : 7317 + style * 591 + (coat % 3231));
   const seat = group(rig);
-  loft(
-    seat,
-    [
-      [0.798, 0.147, 0.096, 0, 0.019],
-      [0.85, 0.194, 0.13, 0, 0.01],
-      [0.93, 0.201, 0.131],
-      [0.961, 0.166, 0.11],
-    ],
-    denim
-  );
+  waist(seat, outfit);
   bake(seat);
+  if (hero) finishCloth([body, seat]);
   const limbs = [];
   for (const s of [-1, 1]) {
-    const hip = group(rig, s * 0.109, pelvis, 0),
-      knee = group(hip, 0, -thighLength, 0);
+    const hip = new T.Bone(),
+      knee = new T.Bone();
+    rig.add(hip);
+    hip.position.set(s * 0.093, pelvis, 0);
+    hip.add(knee);
+    knee.position.y = -thighLength;
     const thigh = group(hip),
       shin = group(knee);
-    loft(
-      thigh,
-      [
-        [-0.432, 0.082, 0.086, s * 0.015],
-        [-0.37, 0.086, 0.096, s * 0.014, -0.01],
-        [-0.326, 0.088, 0.1, s * 0.018],
-        [-0.182, 0.102, 0.109, s * 0.009],
-        [0.017, 0.102, 0.132],
-        [0.063, 0.085, 0.114],
-      ],
-      denim,
-      10
-    );
-    if (hero) {
-      box(thigh, 0, -0.084, 0.117, 0.112, 0.116, 0.014, 0x334461).rotation.x = 0.132;
-      beam(thigh, V(s * 0.097, -0.033, 0), V(s * 0.098, -0.36, 0), 0.005, 0x506077);
-    }
-    loft(
-      shin,
-      [
-        [-0.38, 0.074, 0.08, s * 0.027],
-        [-0.337, 0.091, 0.091, s * 0.028, 0.011],
-        [-0.303, 0.076, 0.082, s * 0.024],
-        [-0.176, 0.089, 0.1, s * 0.023, 0.014],
-        [-0.049, 0.087, 0.087, s * 0.016],
-        [0.027, 0.077, 0.083, s * 0.016],
-      ],
-      denim,
-      10
-    );
-    ball(shin, s * 0.016, -0.008, 0, 0.082, 0.082, 0.087, denim);
+    trousers(thigh, shin, s, outfit);
     const ankle = group(knee, 0, -calfLength, 0),
       foot = group(ankle, s * 0.028, 0, 0),
       shoe = group(foot, 0, -sole, 0, s * -0.065);
     ankle.name = s === 1 ? 'ankleR' : 'ankleL';
-    loft(
-      shoe,
-      [
-        [0, 0.079, 0.145, 0, -0.039],
-        [0.038, 0.086, 0.161, 0, -0.04],
-        [0.058, 0.083, 0.156, 0, -0.039],
-      ],
-      0xf6ebd0,
-      12
-    );
-    loft(
-      shoe,
-      [
-        [0.052, 0.082, 0.154, 0, -0.04],
-        [0.083, 0.081, 0.144, 0, -0.044],
-        [0.13, 0.074, 0.091, 0, 0.007],
-        [0.174, 0.075, 0.082, 0, 0.007],
-      ],
-      0xfff6de,
-      12
-    );
-    box(shoe, 0, 0.101, 0.085, 0.105, 0.066, 0.019, 0xbc3f25);
-    box(shoe, s * 0.075, 0.081, -0.038, 0.012, 0.055, 0.106, 0xd4412b).rotation.x = -0.21;
-    const arm = group(chest, s * 0.227, 1.428 - pelvis, -0.021),
-      elbow = group(arm, s * 0.075, -0.285, 0.031);
+    sneakers(shoe, outfit);
+    const arm = new T.Bone(),
+      elbow = new T.Bone();
+    chest.add(arm);
+    arm.position.set(s * 0.203, 1.421 - pelvis, -0.016);
+    arm.add(elbow);
+    elbow.position.set(s * 0.053, -0.292, 0.023);
     const top = group(arm),
       hand = group(elbow);
-    const outer = hero ? cream : coat;
-    loft(
-      top,
-      [
-        [-0.31, 0.078, 0.078, s * 0.073, 0.028],
-        [-0.267, 0.086, 0.089, s * 0.07, 0.033],
-        [-0.12, 0.09, 0.101, s * 0.035, 0.012],
-        [-0.018, 0.094, 0.103, s * 0.018],
-        [0.044, 0.078, 0.091],
-        [0.078, 0.039, 0.064, -s * 0.012],
-      ],
-      outer
-    );
-    if (hero)
-      for (let j = 0; j < 2; j++)
-        loft(
-          top,
-          [
-            [-0.17 + j * 0.044, 0.09, 0.104, s * 0.047, 0.019],
-            [-0.144 + j * 0.044, 0.092, 0.105, s * 0.043, 0.015],
-          ],
-          j ? trim : coat
-        );
-    loft(
-      hand,
-      [
-        [-0.263, 0.058, 0.061, s * 0.002, -0.065],
-        [-0.229, 0.077, 0.075, s * 0.003, -0.056],
-        [-0.19, 0.071, 0.074, s * 0.004, -0.033],
-        [-0.123, 0.078, 0.08, s * 0.008, -0.01],
-        [-0.065, 0.074, 0.078, s * 0.012, -0.004],
-        [-0.014, 0.083, 0.081, 0, 0],
-        [0.021, 0.069, 0.067],
-      ],
-      outer
-    );
-    cyl(hand, 0, -0.269, -0.065, 0.064, 0.053, 0.063, trim);
-    if (hero) cyl(hand, 0, -0.271, -0.065, 0.063, 0.06, 0.014, coat);
-    ball(hand, 0, -0.342, -0.074, 0.048, 0.086, 0.052, skin, 8);
-    ball(hand, -s * 0.024, -0.33, -0.118, 0.023, 0.047, 0.025, skin, 7);
-    for (const g of [thigh, shin, foot, top, hand]) bake(g);
-    limbs.push({ s, hip, knee, ankle, foot, arm, elbow });
+    const grip = sleeves(top, hand, s, outfit);
+    bake(foot);
+    if (hero) {
+      bindGarment(arm, elbow, top, hand);
+      bindGarment(hip, knee, thigh, shin);
+      finishCloth([foot]);
+      elbow.add(grip.palm);
+    } else {
+      bake(thigh);
+      bake(shin);
+      bake(top);
+      bake(hand);
+    }
+    limbs.push({ s, hip, knee, ankle, foot, arm, elbow, fingers: grip?.fingers, palm: grip?.palm });
   }
-  if (!hero) root.scale.setScalar(rand(0.88, 1.015));
+  if (!hero) {
+    const height = rand(0.89, 1.015);
+    root.scale.set(height * (style % 2 ? 0.91 : 1.012), height, height * (style % 2 ? 0.961 : 1));
+  }
   const shadow = group(root);
   blob(shadow, 0, 0, 1.04, 0.86, 0.84, 0.072);
-  const pose = locomotion({ root, rig, chest, head, limbs });
+  const stride = locomotion({ root, rig, chest, head, limbs });
+  function pose(dt, pace, height, time, yawRate) {
+    blink(time);
+    return stride(dt, pace, height, time, yawRate);
+  }
   pose(0, 0, 0, 0);
-  return { root, rig, chest, limbs, head, shadow, pose };
+  return { root, rig, chest, limbs, head, shadow, pose, blink };
 }
 
-const reflection = new T.CubeTexture(
+export const reflection = new T.CubeTexture(
   Array.from({ length: 6 }, (_, side) => {
     return canvas(128, 128, (c, w, h) => {
       const grad = c.createLinearGradient(0, 0, 0, h);

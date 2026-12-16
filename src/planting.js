@@ -17,7 +17,7 @@ import {
   pick,
   blob,
 } from './kit.js';
-import { grove, beds, recent } from './grove.js';
+import { grove, beds, recent, courtInset } from './grove.js';
 import { Branches, foliage, needles, pine, palm } from './scenery.js';
 
 // Flower clusters share a single alpha mask. Each branch carries its own colour.
@@ -161,7 +161,7 @@ function hardwood(g, leaves, flowers, base, h, name) {
   const golden = name === '阿勃勒',
     rubber = name === '橡膠樹',
     tall = name === '黑板樹';
-  const tone = golden ? olive : rubber ? dark : banyan ? [0.65, 0.88, 0.78] : sage;
+  const tone = golden ? olive : rubber ? dark : banyan ? [0.72, 0.916, 0.725] : sage;
   const r = h * (banyan ? 0.047 : golden ? 0.022 : 0.031),
     b = bark[banyan ? 1 : tall ? 2 : 0];
   const root = radial(base, rand(0, TAU), rand(0.045, 0.252), h * (banyan ? 0.307 : 0.386));
@@ -173,7 +173,8 @@ function hardwood(g, leaves, flowers, base, h, name) {
     const target = radial(base, a, extent, h * (i >= 6 ? 0.848 : rand(0.592, 0.765)));
     if (clipped) {
       target.x = Math.min(target.x - 0.24, 36.48);
-      target.z = base.z + (i % 2 === 0 ? 1 : -1) * (i < 4 ? 1.358 : 0.674);
+      target.z = base.z + (i % 2 === 0 ? 1 : -1) * (i < 4 ? 1.815 : 0.721);
+      target.y = h * (i >= 6 ? 0.716 : 0.636 + 0.047 * Math.sin(a));
     }
     const elbow = root.clone().lerp(target, 0.56);
     elbow.y -= 0.164;
@@ -182,7 +183,14 @@ function hardwood(g, leaves, flowers, base, h, name) {
       const top = radial(target, a + s * 1.16, h * 0.064, rand(-0.223, 0.164));
       beam(g, elbow, top, r * 0.264, b, r * 0.047, 5);
       const size = h * rand(0.141, 0.201);
-      cluster(leaves, top, size, size * (clipped ? 1.03 : 0.89), clipped ? 7 : 5, tone);
+      cluster(
+        leaves,
+        top,
+        size * (clipped ? 1.36 : 1),
+        size * (clipped ? 0.994 : 0.89),
+        clipped ? 7 : 5,
+        tone
+      );
       if (golden && i < 6 && s === 1) {
         const tip = radial(top, a, size * 0.49, -size * 0.51);
         for (let j = 0; j < 3; j++)
@@ -194,6 +202,29 @@ function hardwood(g, leaves, flowers, base, h, name) {
             [1, 0.743, 0.078]
           );
       }
+    }
+    if (clipped && i < 6) {
+      // Raised skirting leaves the sidewalk and the entrance below the arcade open.
+      withSeed(228 * i + Math.floor(1301 * base.z), () => {
+        const z = base.z - 2.02 + i * 0.814;
+        const x = base.x - 1.22 + rand(-0.62, 0.37);
+        const tip = V(x, h * 0.671 + rand(-0.41, 0.38), z);
+        beam(g, root, tip, 0.082, b, 0.014, 6);
+        cluster(leaves, tip, 1.53, 1.464, 6, tone);
+        for (let k = 0; k < 3; k++)
+          leaves.add(
+            x - 0.59,
+            h * 0.55 + rand(-0.28, 0.452),
+            z + rand(-0.38, 0.38),
+            1.161,
+            1.082,
+            PI / 2,
+            rand(-0.33, 0.26),
+            0.888,
+            dark
+          );
+        cluster(leaves, V(x + 0.28, h * 0.728, z), 1.238, 0.928, 4, olive);
+      });
     }
     if (banyan && i % 3 === 0) {
       for (let j = 0; j < 3; j++) {
@@ -329,6 +360,66 @@ function smallTree(g, leaves, flowers, base, h, name) {
   }
 }
 // Two squared hedge ends border the circular paving. Leaves roughen the sheared edges.
+// Understorey on the two approach lawns. All decorative growth below knee
+// height stays within the planting beds, without extending the collision map.
+function gardenFloor(g, leaves, flowers) {
+  for (const [x, d] of [...grove.細葉欖仁.filter(([x, d]) => x > 0 && d < 25), ...recent]) {
+    const p = V(x, 0, -d);
+    cyl(g, x, 0.064, -d, 0.751, 0.785, 0.05, 0x665842, 19);
+    for (let j = 0; j < 17; j++) {
+      const pos = radial(p, (TAU * j) / 17, 0.741, rand(0.167, 0.282));
+      cluster(leaves, pos, 0.493, 0.338, 7, dark);
+    }
+    blob(g, x, -d, 2.91, 2.67, 0.5, 0.092);
+  }
+  // The clumps in the oblique photo have different crown heights. Group
+  // flowers by branch so areas of white and pink are visible from the side.
+  for (const [x, d, w] of beds.杜鵑) {
+    for (let k = 0; k < 13; k++) {
+      const xx = x + w * ((k + 0.46) / 13 - 0.5);
+      const color =
+        k % 5 === 2 || k % 7 === 3
+          ? [1, 0.953, 0.867]
+          : k % 3 === 1
+            ? [1, 0.394, 0.524]
+            : [0.783, 0.094, 0.181];
+      const height = rand(0.924, 1.343);
+      for (const s of [-1, 1]) {
+        const core = V(xx, height, -d + s * 0.762);
+        cluster(leaves, core, 0.608, 0.498, 8, sage);
+        for (let j = 0; j < 12; j++) {
+          const a = (j / 12) * TAU;
+          const f = V(
+            xx + Math.sin(a) * rand(0.214, 0.407),
+            height + rand(-0.08, 0.46) + Math.cos(a) * 0.221,
+            core.z + s * rand(0.343, 0.615)
+          );
+          floret(flowers, f, 0.182, 0.16, color);
+        }
+      }
+    }
+  }
+  for (const [x, d] of grove.榕樹) {
+    if (x < 35 || d > 53) continue;
+    cyl(g, x, 0.084, -d, 0.625, 0.65, 0.038, 0x5c5240, 16);
+    // Exposed roots and small fallen leaves at the edge of the long verge.
+    for (let j = 0; j < 24; j++) {
+      const xx = x + rand(-0.59, 0.52),
+        z = -d + rand(-1.71, 1.71);
+      box(
+        g,
+        xx,
+        0.109,
+        z,
+        rand(0.026, 0.089),
+        0.006,
+        0.036,
+        pick([0x887c42, 0xa08859, 0x969658, 0x616b34]),
+        rand(0, PI)
+      );
+    }
+  }
+}
 function clippedHedge(g, leaves, obstacle) {
   const map = canvas(512, 384, (c, w, h) => {
     c.fillStyle = '#4b642b';
@@ -355,7 +446,7 @@ function clippedHedge(g, leaves, obstacle) {
       z = -19.713,
       w = 3.616,
       d = 5.945,
-      h = s > 0 ? 2.51 : 2.315;
+      h = s > 0 ? 1.938 : 2.054;
     // A slightly narrower upper course lets the foliage round off the cut.
     box(g, x, h / 2 - 0.069, z, w, h - 0.26, d, face);
     box(g, x, h - 0.213, z, w - 0.21, 0.33, d - 0.21, face);
@@ -445,7 +536,7 @@ function flowerEdges(g, flowers, leaves) {
     for (const end of [-1, 1]) {
       const z = -45.8 + end * 8.03;
       for (let k = 0; k < 37; k++) {
-        const x = s * (8.75 + k * 0.304);
+        const x = s * (8.75 + k * (0.304 - courtInset(s) / 36));
         const p = V(x, rand(1.036, 1.32), z + rand(-0.84, 0.84));
         cluster(leaves, p, 0.825, 0.57, 8, sage);
         for (let j = 0; j < 8; j++) {
@@ -453,7 +544,7 @@ function flowerEdges(g, flowers, leaves) {
           floret(flowers, f, 0.187, 0.153, pick([pink, shell, [1, 0.12, 0.28]]));
         }
       }
-      blob(g, 14.2 * s, z, 15, 4.2, 0.5, 0.079);
+      blob(g, 14.2 * s - courtInset(s) / 2, z, 15 - courtInset(s), 4.2, 0.5, 0.079);
     }
     for (let i = 0; i < 20; i++) {
       const p = V(s * (4.85 + i * 0.212), 0.354, -16.35 + rand(-0.15, 0.15));
@@ -514,6 +605,7 @@ export function planting(g, obstacle) {
       blob(g, x, -d, size, size * 0.966, 0.396, 0.084);
     }
   }
+  withSeed(16981, () => gardenFloor(g, leaves, flowers));
   clippedHedge(g, leaves, obstacle);
   flowerbeds(g, flowers, leaves, obstacle);
   withSeed(51985, () => flowerEdges(g, flowers, leaves));

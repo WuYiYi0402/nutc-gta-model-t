@@ -1,3 +1,7 @@
+import { bridgeStep } from './footbridge.js';
+import { platforms, arrival, platform } from './transitPlan.js';
+import { shopWalk } from './shopWalk.js';
+import { doorWalk } from './doorWalk.js';
 import { entryViews } from './approaches.js';
 import { stairways, stairStop } from './stairs.js';
 import { stairWalk } from './stairWalk.js';
@@ -18,7 +22,7 @@ import { garage } from './garage.js';
 import { person, brake } from './actors.js';
 import { checkpoint, splitTime } from './lap.js';
 import { gardenRise, libraryPlan, buildings, initial, goals, circuit, bounds, roads } from './layout.js';
-import { navigator as createNav, distance, hit, maps, locationAt } from './nav.js';
+import { navigator as createNav, distance, hit, maps, locationAt, cameraWalls } from './nav.js';
 import { audioEngine } from './audio.js';
 
 const $ = (id) => document.getElementById(id),
@@ -69,6 +73,7 @@ function boot() {
   const state = {
     level: 1,
     index: clamp(load('tour', 0), 0, 5),
+    tour: false,
     custom: null,
     path: [],
     camYaw: 0,
@@ -199,7 +204,7 @@ function boot() {
       : b.id === 'zs' && f.i >= 10
         ? [0, 16.65, -PI / 2]
         : f.point;
-    Object.assign(player, { x: b.x + x, z: b.z + z, yaw, vx: 0, vz: 0, vy: 0, y: 0 });
+    Object.assign(player, { x: b.x + x, z: b.z + z, yaw, vx: 0, vz: 0, deck: 0, vy: 0, y: 0 });
     Object.assign(state, {
       camYaw: yaw,
       pitch: r
@@ -235,10 +240,15 @@ function boot() {
     hidden = false,
     lastRoute = null,
     miniTimer = 0,
-    low = false;
+    lastRadar = null,
+    qualityMode = 'auto',
+    runBlend = 0,
+    cameraReach = 1,
+    gateView = false;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const stick = { x: 0, y: 0 };
   const active = () => (state.driving ? car : player);
-  const canEnter = () => state.level === 1 && distance(player, car) < 5.6;
+  const canEnter = () => state.level === 1 && !player.deck && distance(player, car) < 5.6;
   const sfx = (...args) => {
     if (!state.muted) sound.tone(...args);
   };
@@ -265,8 +275,33 @@ function boot() {
     [36, -175, 80, -175],
     [-22, -27.3, 25, -27.3],
     [-2.88, 3.4, -2.88, -13.9],
+    [-12.26, 30.26, -12.26, 53.19],
+    [-7.98, 52.71, -7.98, 31.14],
+    [-11.77, 50.34, -11.77, 82.98],
+    [-8.53, 84.44, -8.53, 51.73],
+    [-11.88, 116.2, -11.88, 74.12],
+    [-8.84, 76.13, -8.84, 114.42],
+    [-10.24, 130.11, -10.24, 100.55],
+    [-15.88, 124.02, -4.94, 124.02],
+    [-4.95, 130.78, -15.47, 130.78],
+    [56.37, -190.43, 56.37, -240.16],
+    [60.27, -207.43, 60.27, -193.14],
+    [199, 3.32, 247, 3.32],
+    [315, 4.12, 280, 4.12],
+    [272, 3.92, 219, 3.92],
+    [231, 29.67, 282, 29.67],
+    [318, 30.19, 256, 30.19],
+    [-572, 31, -503, 31],
+    [-541, 29.916, -575, 29.916],
+    [-519, 4.291, -565, 4.291],
+    [-61, 5.68, -42.99, 5.68],
+    [-83, 32.2, -58, 32.2],
+    [-83, 29.64, -96, 29.64],
+    [41, 32.54, 85, 32.54],
+    [134, 32.54, 116, 32.54],
+    [-124, 32.41, -166, 32.41],
   ].map(([x, z, u, v], i) => {
-    const p = person(false);
+    const p = person(false, undefined, i);
     scene.add(p.root);
     return {
       p,
@@ -286,6 +321,10 @@ function boot() {
         continue;
       }
       const { p, x, z, u, v, d, speed, offset } = person;
+      if ((i === 4 || i === 5) && !life?.bus.flow.red) {
+        const pos = p.root.position.z;
+        if (pos < 7.88 || pos > 26.33) person.still = (person.still || 0) + dt;
+      }
       const t = (((time - (person.still || 0)) * speed) / d + offset) % 2,
         k = t > 1 ? 2 - t : t;
       p.root.position.set(x + (u - x) * k, 0.05, z + (v - z) * k);
@@ -295,7 +334,10 @@ function boot() {
         p.root.position.x += (shift * (v - z)) / d;
         p.root.position.z -= (shift * (u - x)) / d;
       }
-      p.root.visible = dist < 86 && !(dist < 7 && life?.session.type === 'catch');
+      p.root.visible =
+        dist < 86 &&
+        !life?.bus.flow.collides(p.root.position.x, p.root.position.z, 0.15) &&
+        !(dist < 7 && life?.session.type === 'catch');
       if (!p.root.visible) continue;
       p.root.rotation.y = Math.atan2(x - u, z - v) + (t > 1 ? PI : 0);
       p.root.position.y += gardenRise(p.root.position.x, p.root.position.z);
@@ -373,22 +415,19 @@ function boot() {
           ['Space', '手煞車'],
           ['E', auto.type.horn],
           ['F', '下車'],
-          ['C', '視角'],
-          ['M', '地圖'],
         ]
       : [
           ['W A S D', '移動'],
-          ['Shift', '奔跑'],
-          ['Space', '跳躍'],
-          ['F', '上車'],
-          ['K', '車庫'],
-          ['G', '室內導覽'],
+          ['Shift', '跑步'],
+          ['Q', '互動'],
+          ['L', '環視'],
           ['M', '地圖'],
         ];
+    $('keys').classList.remove('quiet');
     $('keys').innerHTML = hints
       .map(
         ([a, b]) =>
-          (a === 'F' ? '<div class="rideHint">' : '<div>') +
+          '<div>' +
           a
             .split(' ')
             .map((c) => '<kbd>' + c + '</kbd>')
@@ -414,9 +453,21 @@ function boot() {
     state.race = null;
     raceGate(null);
     $('chrono').hidden = true;
-    Object.assign(player, { x: initial.x, z: initial.z, y: 0, vy: 0, yaw: 0, vx: 0, vz: 0 });
+    Object.assign(player, {
+      x: initial.x,
+      z: initial.z,
+      y: 0,
+      vy: 0,
+      yaw: initial.yaw,
+      vx: 0,
+      vz: 0,
+      deck: 0,
+    });
     Object.assign(car, { x: initial.cx, z: initial.cz, yaw: initial.cyaw, v: 0 });
-    Object.assign(state, { driving: false, camYaw: -0.068, pitch: 0.017, view: 0 });
+    Object.assign(state, { driving: false, camYaw: initial.yaw, pitch: initial.pitch, view: 0 });
+    gateView = !calm.matches;
+    runBlend = 0;
+    cameraReach = 1;
     focusTimer = 0;
     steer = 0;
     zoom = 1;
@@ -441,6 +492,8 @@ function boot() {
     toast('跟著黃線，依序通過 9 道拱門');
   }
   function route() {
+    lastRadar = null;
+    miniTimer = 0;
     if (state.race) {
       const { stage } = state.race;
       state.goal = circuit[stage];
@@ -457,7 +510,7 @@ function boot() {
       ? state.driving
         ? state.rideGoal
         : { x: car.x, z: car.z, name: '跑車', fare: true, step: state.rideGoal.step }
-      : (state.custom ?? goals[state.index]);
+      : (state.custom ?? (state.tour ? goals[state.index] : null));
     const t = state.goal;
     $('questName').textContent = state.custom?.errand ? '球隊補給' : state.custom ? '自訂導航' : '校園巡禮';
     $('count').textContent = state.custom?.errand
@@ -469,13 +522,18 @@ function boot() {
       $('questName').textContent = t.fare ? '順路載一程' : '雙人合照';
       $('count').textContent = t.fare ? t.step + ' / 2' : (life?.phone?.album.count() ?? 0) + ' / 4';
     }
-    $('dest').textContent = t ? '前往' + t.name : '全站完成';
+    if (t && state.custom && !t.fare && !t.errand && !t.portrait) {
+      $('questName').textContent = t.walk ? '步行導航' : '自訂導航';
+      $('count').textContent = '';
+    }
+    $('dest').textContent = t ? '前往' + t.name : '';
     $('metres').textContent = t ? '' : '再挑戰';
     beacon.visible = !!t;
     beacon.scale.setScalar(t?.fare ? 1.49 : t?.portrait ? 0.68 : t?.errand ? 0.42 : 1);
     if (t) beacon.position.set(t.x, 0, t.z);
     lastRoute = null;
-    updatePath();
+    if (t) updatePath();
+    else state.path = [];
   }
   function updatePath() {
     const p = active();
@@ -491,6 +549,15 @@ function boot() {
         if (t.corner && p.x > t.corner.x + 4 && p.z > 4) state.path.push(t.corner);
         else if (!t.corner && p.x < -178 && p.z < 4) state.path.push({ x: roads.west, z: roads.raceFront });
         state.path.push(t);
+      } else if (state.goal?.crossing && !state.driving) {
+        const x = state.goal.crossing;
+        const across = state.goal.z > 17;
+        state.path = [p];
+        for (const z of across ? [6.21, 27.83] : [27.83, 6.21]) {
+          if (across ? z > p.z + 0.35 : z < p.z - 0.35)
+            state.path.push(...nav.path(state.path.at(-1), { x, z }).slice(1));
+        }
+        state.path.push(...nav.path(state.path.at(-1), state.goal).slice(1));
       } else if (state.goal?.errand && !state.driving) {
         // Keep the walking directions on the crossing opposite the shop.
         const out = state.goal.z > 27;
@@ -527,10 +594,11 @@ function boot() {
     }
     if (state.goal?.fare || state.custom?.portrait || state.custom?.errand) return;
     if (state.custom) {
-      toast('已抵達自訂標記');
+      toast('已抵達' + state.custom.name);
       state.custom = null;
     } else {
       state.index++;
+      if (state.index >= goals.length) state.tour = false;
       save('tour', state.index);
       toast(state.index === 5 ? '校園巡禮完成！  5 / 5' : state.goal.name + '  ✓  ' + state.index + ' / 5');
     }
@@ -591,15 +659,17 @@ function boot() {
       }
       const c = Math.cos(car.yaw),
         s = Math.sin(car.yaw);
+      // Try the sidewalk side first on Sanmin Road, then the opposite door.
+      const side = (car.z - roads.front) * s >= 0 ? -1 : 1;
       for (const [a, b] of [
         ...(auto.type.id === 'car'
           ? []
           : [
-              [-1.08, 0],
-              [1.08, 0],
+              [side * 1.08, 0],
+              [-side * 1.08, 0],
             ]),
-        [-1.79, 0],
-        [1.79, 0],
+        [side * 1.79, 0],
+        [-side * 1.79, 0],
         [-1.82, 1.5],
         [1.82, 1.5],
         [0, 3.14],
@@ -607,8 +677,8 @@ function boot() {
       ]) {
         const x = car.x + a * c + b * s,
           z = car.z - a * s + b * c;
-        if (hit(blocks, x, z, 0.34)) continue;
-        Object.assign(player, { x, z, y: 0, vy: 0, vx: 0, vz: 0, yaw: car.yaw });
+        if (hit(blocks, x, z, 0.34) || life.bus.flow.collides(x, z, 0.34)) continue;
+        Object.assign(player, { x, z, y: 0, vy: 0, vx: 0, vz: 0, deck: 0, yaw: car.yaw });
         car.v = 0;
         state.driving = false;
         lastRoute = null;
@@ -630,6 +700,7 @@ function boot() {
     }
     state.view = Math.min(2, state.view);
     state.driving = true;
+    gateView = false;
     lastRoute = null;
     state.camYaw = car.yaw;
     state.pitch = -0.186;
@@ -670,6 +741,8 @@ function boot() {
     toast(state.muted ? '音效已關閉' : '音效已開啟');
   }
   function changeCamera() {
+    gateView = false;
+    cameraReach = 1;
     state.view = (state.view + 1) % (state.driving ? 3 : 4);
     zoom = 1;
     state.pitch = (state.driving ? [-0.186, -0.31, -0.038] : [0.017, -0.223, -0.047, 0])[state.view];
@@ -682,16 +755,20 @@ function boot() {
     keys.clear();
     stick.x = stick.y = 0;
     drag = null;
-    $('pad').firstElementChild.style.transform = '';
+    for (const id of ['pad', 'busPad']) $(id).firstElementChild.style.transform = '';
   }
   function snap() {
     return { ...state, p: active(), car };
   }
   const viewpoints = [
-    ['三民路正門', -1.25, 18.4, -0.068, 0.017],
+    ['三民路正門', initial.x, initial.z, initial.yaw, initial.pitch],
     ['正門望向育才街', 0, 2.13, PI, 0.214, 3],
     ['育才街口望向正門', 0.4, 28.54, -0.062, 0.137, 3],
-    ['三民路候車亭', -56.05, 10.43, 1.127, 0.057, 3],
+    ['三民路候車亭', -61.5, 6.1, 1.226, 0.018, 3],
+    ...platforms
+      .filter((p) => p.next)
+      .map((p) => ['6 路・' + p.name + ' → ' + p.next, ...arrival(p).slice(1)]),
+    ['三民路人行天橋', -94.4, 4.736, PI / 2, 0.16, 3],
     ['三民路騎樓', 21.68, 32.51, 1.442, 0.06, 3],
     ['步道左側・資訊館與行政大樓', 0.65, -26.94, 1.428, 0.302, 3],
     ['步道右側・弘業樓與花台', -2.39, -27.32, -1.572, 0.308, 3],
@@ -703,7 +780,7 @@ function boot() {
     ['學生活動中心', -63, -106, 0, 0.148],
     ['翰英樓', 42.5, -139, 0, 0.142],
     ['中商大樓入口', 58.44, -181, 0, 0.07],
-    ['中商大樓電梯', 54.94, -193.7, PI / 2, -0.06],
+    ['中商大樓電梯', 54.94, -195.67, PI / 2, -0.03],
     ['圖書館電梯', 69.5, -198.79, 0, -0.06],
     ['弘業樓穿堂', 30.1, -28, -PI / 2, 0.045],
     ['田徑場', 53, -107, -1.22, 0.038],
@@ -714,6 +791,7 @@ function boot() {
     ['女生宿舍', 149, -120, -PI / 2, 0.05],
     ['男生宿舍', 144, -59, -PI / 2, 0.05],
     ['中技大樓', 184, -116, -PI / 2, 0.258],
+    ...shopWalk.map(([, ...spot]) => [...spot, 3]),
     ...stopsOnFoot,
     ...entryStops.map(entryArrival),
     ...groundStops.map((spot) => groundArrival(schools, spot)),
@@ -731,20 +809,51 @@ function boot() {
     reset();
     Object.assign(player, { x, z, yaw });
     Object.assign(state, { camYaw: yaw, pitch, view });
+    gateView = false;
     menu();
     route();
     miniTimer = 0;
     toast(name);
   }
+  // Directions keep the player where they are. Quick travel below is an explicit, separate action.
+  const walks = [
+    { name: '正門・小澄', x: 2.51, z: 5.12 },
+    { name: '花園長椅', x: 6.6, z: -40.8 },
+    { name: '體育館球場', x: 67, z: -40.95 },
+    { name: '新育才門市', x: 7.02, z: 31.47, crossing: crossings[2] },
+    ...[-1, 1].map((dir) => {
+      const stop = platform(dir, 1);
+      const [, x, z] = arrival(stop);
+      return {
+        name: (dir < 0 ? '校側' : '對街') + '站・往' + stop.next.replace('（三民路）', ''),
+        x,
+        z,
+        crossing: crossings[1],
+      };
+    }),
+  ];
+  for (const { name } of walks) $('walkTo').add(new Option(name, name));
+  $('walkTo').onchange = () => {
+    const t = walks[$('walkTo').selectedIndex - 1];
+    $('walkTo').selectedIndex = 0;
+    if (!t || state.race || state.rideGoal || state.level !== 1 || state.driving) return;
+    state.custom = { ...t, walk: true };
+    route();
+    menu();
+    toast('步行前往' + t.name);
+  };
   function mapPanel() {
     map.big(snap());
     $('stops').replaceChildren();
     const racing = !!state.race;
     $('visit').hidden = racing;
+    $('walkTo').hidden = racing || state.level !== 1 || state.driving || !!state.rideGoal;
+    $('trackTour').hidden = racing || !!state.rideGoal || state.index >= goals.length;
+    $('trackTour').textContent = state.tour ? '暫停巡禮' : state.index ? '繼續巡禮' : '開始校園巡禮';
     $('rooms').hidden = racing;
     $('tourHeading').textContent = racing ? '環校計時賽' : '校園巡禮';
     $('race').textContent = racing ? '結束計時賽' : '開始環校計時賽';
-    $('restart').hidden = racing;
+    $('restart').hidden = racing || !!state.rideGoal || (!state.index && !state.tour);
     $('mapTip').textContent =
       state.level !== 1 ? '按 E 選樓或 G 前往其他空間' : racing ? '依序穿越檢查點' : '點選地圖設定標記';
     $('mapView').style.cursor = racing ? 'default' : 'crosshair';
@@ -764,9 +873,10 @@ function boot() {
     goals.forEach((t, i) => {
       const btn = document.createElement('button');
       btn.innerHTML = '<i>' + (i < state.index ? '✓' : '0' + (i + 1)) + '</i>' + t.name;
-      btn.className = i === state.index ? 'active' : i < state.index ? 'done' : '';
+      btn.className = state.goal?.name === t.name ? 'active' : i < state.index ? 'done' : '';
+      btn.disabled = !!state.rideGoal;
       btn.onclick = () => {
-        state.custom = i === state.index ? null : { ...t };
+        state.custom = state.tour && i === state.index ? null : { ...t };
         route();
         menu();
         toast('導航至' + t.name);
@@ -777,8 +887,11 @@ function boot() {
       ? '接送中 ・ ' + state.goal.name
       : state.custom
         ? '導航中 ・ ' + state.custom.name
-        : (state.goal?.desc ?? '五站皆已完成，可自由探索或重新挑戰。');
-    $('returnRoute').hidden = !state.custom;
+        : (state.goal?.desc ??
+          (state.index === goals.length
+            ? '五站皆已完成，可自由探索或重新挑戰。'
+            : '點選地點導航，或依序走訪五站。'));
+    $('returnRoute').hidden = !state.custom || !!state.rideGoal;
   }
   const floorY = () => (upper ? upper.f.y : (state.level - 1) * libraryPlan.step);
   const walls = () => (upper ? upper.blocks : state.level === 1 ? blocks : campus.levels[state.level].blocks);
@@ -796,7 +909,7 @@ function boot() {
       level = state.level;
     if ((level === 1 || level >= 10) && Math.abs(x - (level === 1 ? 2 : 0)) <= 4.35 && z >= 13.3 && z <= 19.7)
       return 'library';
-    if (level === 1 && x < -9 && Math.abs(z) > 15.5) return z < 0 ? 'north' : 'west';
+    if (level === 1 && x < -11.68 && Math.abs(Math.abs(z) - 19.83) < 4.23) return z < 0 ? 'north' : 'west';
     if (level >= 10) return 'library';
     if (level > 1 && level < 10) return x > 0 ? 'east' : 'west';
     return '';
@@ -809,14 +922,15 @@ function boot() {
     if (!bank || (i !== 1 && i >= 10 !== isLib)) return;
     if (i >= 2 && i <= 9) campus.obtain(schools.zs.levels[i]);
     state.level = i;
+    const foyer = !isLib && s < 0 && i <= 2;
     Object.assign(player, {
-      x: libraryPlan.x + (isLib ? (i === 1 ? 2 : 0) : s * 12.56),
-      z: libraryPlan.z + (isLib ? 16.65 : 21.8),
+      x: libraryPlan.x + (isLib ? (i === 1 ? 2 : 0) : foyer ? -14.35 : s * 12.56),
+      z: libraryPlan.z + (isLib ? 16.65 : foyer ? 19.83 : 21.8),
       vx: 0,
       vz: 0,
       vy: 0,
       y: 0,
-      yaw: isLib ? (i === 1 ? PI / 2 : -PI / 2) : -s * 1.13,
+      yaw: isLib ? (i === 1 ? PI / 2 : -PI / 2) : foyer ? PI / 2 : -s * 1.13,
     });
     Object.assign(state, { camYaw: player.yaw, pitch: -0.066, view: state.view === 3 ? 3 : 0 });
     menu();
@@ -861,7 +975,11 @@ function boot() {
   }
   $('lift').onclick = liftMenu;
   function menu(which = '') {
-    if (which) stair.stop();
+    if (document.pointerLockElement === world) document.exitPointerLock();
+    if (which) {
+      stair.stop();
+      $('arrival').hidden = true;
+    }
     life?.closePreview();
     clearKeys();
     state.paused = !!which;
@@ -873,6 +991,10 @@ function boot() {
     $('chalkPane').hidden = which !== 'chalk';
     $('liftPane').hidden = which !== 'lift';
     $('pausePane').hidden = which !== 'pause';
+    if (which === 'pause') {
+      $('controls').open = false;
+      $('pausePane').scrollTop = 0;
+    }
     $('returnPoint').disabled = !!state.race;
     $('breakPane').hidden = which !== 'break';
     $('mapPane').hidden = which !== 'map';
@@ -959,7 +1081,7 @@ function boot() {
     const F = (input('KeyW', 'ArrowUp') - input('KeyS', 'ArrowDown')) * speed;
     const R = (input('KeyD', 'ArrowRight') - input('KeyA', 'ArrowLeft')) * speed;
     orbit.x = clamp(orbit.x + c * R - s * F, -190, 220);
-    orbit.z = clamp(orbit.z - s * R - c * F, -263, 25);
+    orbit.z = clamp(orbit.z - s * R - c * F, -263, 129);
     const d = 540 * orbit.zoom * Math.max(1, 1.31 / camera.aspect);
     const flat = d * Math.cos(orbit.tilt);
     camera.position.set(
@@ -982,7 +1104,7 @@ function boot() {
     (orbit.zoom = clamp(orbit.zoom * 1.25, orbit.local ? 0.031 : 0.17, orbit.local ? 0.54 : 1.68));
 
   $('mapView').onclick = (e) => {
-    if (state.race) return;
+    if (state.race || state.rideGoal) return;
     const rect = e.target.getBoundingClientRect();
     const p = nav.snap(map.coords((e.clientX - rect.x) / rect.width, (e.clientY - rect.y) / rect.height));
     state.custom = { ...p, name: '自訂標記' };
@@ -1001,7 +1123,15 @@ function boot() {
       toast('已結束計時賽');
     } else raceStart();
   };
+  $('trackTour').onclick = () => {
+    state.tour = !state.tour;
+    if (state.tour) state.custom = null;
+    route();
+    menu();
+    toast(state.tour ? '校園巡禮　前往' + state.goal.name : '巡禮已暫停，進度已保留');
+  };
   $('restart').onclick = () => {
+    state.tour = true;
     state.index = 0;
     save('tour', 0);
     state.custom = null;
@@ -1019,16 +1149,55 @@ function boot() {
   $('clock').onclick = day;
   $('audio').onclick = audio;
   $('ride').onclick = interact;
-  function quality(reduced) {
-    low = reduced;
-    view.setScale(low ? 0.72 : 1);
-    $('quality').textContent = low ? '畫質・流暢' : '畫質・高';
+  let sampleTime = 0,
+    sampleFrames = 0,
+    resolution = 1;
+  function quality(mode) {
+    qualityMode = mode;
+    sampleTime = sampleFrames = 0;
+    resolution = mode === 'low' ? 0.72 : 1;
+    view.setScale(resolution);
+    $('quality').textContent = '畫質・' + { auto: '自動', high: '高', low: '流暢' }[mode];
   }
-  if (load('reduced', false)) quality(true);
+  // Only adjust resolution after sustained load. Pause, tab changes and shader
+  // compilation spikes don't count. Never rewrite a manually selected quality.
+  function adapt(seconds) {
+    if (qualityMode !== 'auto' || state.paused || document.hidden || seconds <= 0 || seconds > 0.45) return;
+    sampleTime += seconds;
+    sampleFrames++;
+    if (sampleTime < 3) return;
+    const fps = sampleFrames / sampleTime;
+    sampleTime = sampleFrames = 0;
+    const scale =
+      fps < 26 ? Math.max(0.86, resolution - 0.07) : fps > 50 ? Math.min(1, resolution + 0.07) : resolution;
+    if (Math.abs(scale - resolution) > 0.01) {
+      resolution = scale;
+      view.setScale(resolution);
+    }
+  }
+  const requested = load('reduced', null);
+  quality(requested === true ? 'low' : requested === false ? 'high' : 'auto');
   $('quality').onclick = () => {
-    quality(!low);
-    save('reduced', low);
+    quality({ auto: 'low', low: 'high', high: 'auto' }[qualityMode]);
+    save('reduced', qualityMode === 'auto' ? null : qualityMode === 'low');
   };
+  async function fullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.fullscreenEnabled) await document.documentElement.requestFullscreen();
+      else toast('此瀏覽器未開放全螢幕');
+    } catch {
+      toast('請使用瀏覽器的全螢幕功能');
+    }
+  }
+  $('fullscreen').hidden = !document.fullscreenEnabled;
+  $('fullscreen').onclick = () => {
+    menu();
+    fullscreen();
+  };
+  document.addEventListener('fullscreenchange', () => {
+    $('fullscreen').textContent = document.fullscreenElement ? '離開全螢幕' : '全螢幕';
+  });
   $('reset').onclick = () => {
     reset();
     menu();
@@ -1038,7 +1207,23 @@ function boot() {
     changeCamera();
     menu();
   };
+  async function mouseLook() {
+    if (document.pointerLockElement === world) return document.exitPointerLock();
+    try {
+      await world.requestPointerLock();
+    } catch {
+      toast('滑鼠環視無法啟用，拖曳畫面也能轉頭');
+    }
+  }
+  document.addEventListener('pointerlockchange', () => {
+    const locked = document.pointerLockElement === world;
+    $('lookDot').hidden = !locked;
+    drag = null;
+    tap = false;
+    if (locked) toast('滑鼠環視　左鍵互動　L 解除');
+  });
   const actions = {
+    KeyL: mouseLook,
     KeyN: () => life.phone.home(),
     KeyQ: () => life.interact(),
     KeyJ: () => life.hub(),
@@ -1077,7 +1262,14 @@ function boot() {
   $('horn').onclick = actions.KeyE;
   $('garage').onclick = openGarage;
   window.addEventListener('keydown', (e) => {
-    if (suspended || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (suspended || e.metaKey || e.ctrlKey) return;
+    if (e.altKey) {
+      if (e.code === 'Enter' && !e.repeat) {
+        e.preventDefault();
+        fullscreen();
+      }
+      return;
+    }
     if (e.target === $('find') && e.code !== 'Escape') return;
     if (e.target === $('vantage') && e.code.startsWith('Arrow')) return;
     // Leave native checkbox, select and button controls available in the room directory.
@@ -1097,6 +1289,15 @@ function boot() {
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Escape', 'KeyG'].includes(e.code))
       e.preventDefault();
     if (state.paused) {
+      if (
+        !e.repeat &&
+        !$('lifePane').hidden &&
+        $('lifePane').dataset.kind === 'transit' &&
+        /^Digit[1-4]$/.test(e.code)
+      ) {
+        $('lifeContent').querySelectorAll('.choices button')[+e.code.at(-1) - 1]?.click();
+        return;
+      }
       if (!e.repeat && e.code === 'KeyN' && !$('handset').hidden) {
         menu();
         return;
@@ -1110,6 +1311,7 @@ function boot() {
     }
 
     if (life?.session.type) {
+      if (life.bus.trip) keys.add(e.code);
       if (!e.repeat) life.control(e.code);
       return;
     }
@@ -1124,8 +1326,16 @@ function boot() {
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   window.addEventListener('blur', clearKeys);
+  // Opening a background tab must not leave a pause screen over a fresh game.
+  let played = false;
+  function firstInput() {
+    played = true;
+    $('arrival').hidden = true;
+  }
+  for (const event of ['keydown', 'pointerdown', 'wheel'])
+    window.addEventListener(event, firstInput, { once: true, capture: true, passive: true });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && !state.paused && !state.overview) {
+    if ((played || life?.session.type) && document.hidden && !state.paused && !state.overview) {
       if (life?.session.type) menu('break');
       else menu('pause');
     }
@@ -1134,8 +1344,19 @@ function boot() {
     tap = false;
   world.addEventListener('pointerdown', (e) => {
     tap = false;
+    if (document.pointerLockElement === world) return;
     world.setPointerCapture(e.pointerId);
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, travel: 0 };
+  });
+  function turn(dx, dy) {
+    gateView = false;
+    state.camYaw -= dx;
+    state.pitch = clamp(state.pitch - dy * 0.72, -0.94, state.view === 3 ? 0.96 : 0.31);
+    focusTimer = 2.27;
+  }
+  document.addEventListener('mousemove', (e) => {
+    if (document.pointerLockElement === world && !state.paused && !state.overview && !life.session.type)
+      turn(e.movementX * 0.00225, e.movementY * 0.00225);
   });
   world.addEventListener('pointermove', (e) => {
     if (drag?.id !== e.pointerId || state.paused) return;
@@ -1154,15 +1375,9 @@ function boot() {
       drag.y = e.clientY;
       return;
     }
-    state.camYaw -= (e.clientX - drag.x) * factor;
-    state.pitch = clamp(
-      state.pitch - (e.clientY - drag.y) * factor * 0.72,
-      -0.94,
-      state.view === 3 ? 0.96 : 0.31
-    );
+    turn((e.clientX - drag.x) * factor, (e.clientY - drag.y) * factor);
     drag.x = e.clientX;
     drag.y = e.clientY;
-    focusTimer = 2.27;
   });
   // Open the phone on click, after the native touch click is targeted.
   // Opening on pointerup lets that same tap immediately choose a dialogue response.
@@ -1170,7 +1385,14 @@ function boot() {
     tap = e.button === 0 && drag?.id === e.pointerId && drag.travel < 7;
   });
   world.addEventListener('click', (e) => {
-    if (tap && !hidden) life.phone.tap(e.clientX, e.clientY);
+    if (document.pointerLockElement === world && !state.paused && !life.session.type) {
+      if (!$('nearby').hidden) life.interact();
+      else if (nearLift()) liftMenu();
+      else if (canEnter() && !state.driving) interact();
+      return;
+    }
+    if (tap && life.bus.trip) life.bus.tap(e.clientX, e.clientY);
+    else if (tap && !hidden) life.phone.tap(e.clientX, e.clientY);
     tap = false;
   });
   world.onlostpointercapture = () => (drag = null);
@@ -1185,27 +1407,28 @@ function boot() {
       );
     else if (!state.paused) zoom = clamp(zoom + e.deltaY * 0.0011, 0.65, 1.8);
   };
-  const pad = $('pad');
-  function dragPad(e) {
-    const r = pad.getBoundingClientRect(),
-      dx = e.clientX - r.x - r.width / 2,
-      dy = e.clientY - r.y - r.height / 2;
-    const d = Math.max(38, Math.hypot(dx, dy));
-    stick.x = dx / d;
-    stick.y = -dy / d;
-    pad.firstElementChild.style.transform = 'translate(' + stick.x * 37 + 'px,' + -stick.y * 37 + 'px)';
+  for (const pad of [$('pad'), $('busPad')]) {
+    function dragPad(e) {
+      const r = pad.getBoundingClientRect(),
+        dx = e.clientX - r.x - r.width / 2,
+        dy = e.clientY - r.y - r.height / 2;
+      const d = Math.max(38, Math.hypot(dx, dy));
+      stick.x = dx / d;
+      stick.y = -dy / d;
+      pad.firstElementChild.style.transform = 'translate(' + stick.x * 37 + 'px,' + -stick.y * 37 + 'px)';
+    }
+    pad.onpointerdown = (e) => {
+      pad.setPointerCapture(e.pointerId);
+      dragPad(e);
+    };
+    pad.onpointermove = (e) => {
+      if (pad.hasPointerCapture(e.pointerId)) dragPad(e);
+    };
+    pad.onlostpointercapture = () => {
+      stick.x = stick.y = 0;
+      pad.firstElementChild.style.transform = '';
+    };
   }
-  pad.onpointerdown = (e) => {
-    pad.setPointerCapture(e.pointerId);
-    dragPad(e);
-  };
-  pad.onpointermove = (e) => {
-    if (pad.hasPointerCapture(e.pointerId)) dragPad(e);
-  };
-  pad.onlostpointercapture = () => {
-    stick.x = stick.y = 0;
-    pad.firstElementChild.style.transform = '';
-  };
   for (const [id, code] of [
     ['fast', 'ShiftLeft'],
     ['jump', 'Space'],
@@ -1235,13 +1458,23 @@ function boot() {
     p.vy -= dt * 14.9;
     p.y = Math.max(0, p.y + dt * p.vy);
     if (!p.y) p.vy = 0;
-    const allowed = (x, z) =>
-      !hit(walls(), x, z, 0.316, Math.min(p.y, 0.94)) && (state.level > 1 || !onCar(x, z));
+    const allowed = (x, z) => {
+      const deck = state.level === 1 ? bridgeStep(p, x, z) : 0;
+      if (deck === null) return false;
+      if (
+        !deck &&
+        (hit(walls(), x, z, 0.316, Math.min(p.y, 0.94)) ||
+          (state.level === 1 && (onCar(x, z) || life.bus.flow.collides(x, z, 0.316))))
+      )
+        return false;
+      p.deck = deck;
+      return true;
+    };
     if (allowed(p.x + p.vx * dt, p.z)) p.x += p.vx * dt;
     else p.vx = 0;
     if (allowed(p.x, p.z + p.vz * dt)) p.z += p.vz * dt;
     else p.vz = 0;
-    if (p.y < 0.94 && hit(walls(), p.x, p.z, 0.316, p.y)) {
+    if (!p.deck && p.y < 0.94 && hit(walls(), p.x, p.z, 0.316, p.y)) {
       p.y = 0.941;
       p.vy = 0;
     }
@@ -1254,7 +1487,11 @@ function boot() {
       p.yaw = mixAngle(p.yaw, heading, 1 - Math.exp(-dt * (reverse ? 9 : 21)));
     }
     stair.update();
-    hero.root.position.set(p.x, floorY() + stair.height() + 0.047 + gardenRise(p.x, p.z) + p.y, p.z);
+    hero.root.position.set(
+      p.x,
+      floorY() + stair.height() + (p.deck || 0) + 0.047 + gardenRise(p.x, p.z) + p.y,
+      p.z
+    );
     hero.root.rotation.y = p.yaw;
     const step = hero.pose(dt, v, p.y, time, (p.yaw - lastYaw) / Math.max(dt, 0.0001));
     hero.shadow.position.y = -p.y;
@@ -1265,7 +1502,11 @@ function boot() {
     for (const [, cx, cz, w, d] of buildings)
       if (Math.abs(cx - x) < w / 2 + radius + 0.11 && Math.abs(cz - z) < d / 2 + radius + 0.11) return true;
     for (const k of [-axle, 0, axle])
-      if (hit(blocks, x + k * Math.sin(yaw), z + k * Math.cos(yaw), radius)) return true;
+      if (
+        hit(blocks, x + k * Math.sin(yaw), z + k * Math.cos(yaw), radius) ||
+        (state.driving && life?.bus.flow.collides(x + k * Math.sin(yaw), z + k * Math.cos(yaw), radius))
+      )
+        return true;
     return false;
   }
   function drive(dt, F, R, fast) {
@@ -1293,9 +1534,6 @@ function boot() {
     } else Object.assign(c, { x, z, yaw: angle });
     brake.emissiveIntensity = hand || F < 0 ? 2.4 : 0.35;
 
-    $('km').textContent = Math.round(Math.abs(c.v) * 3.6);
-    $('gear').textContent = c.v < -0.01 ? 'R' : 'D';
-    $('speed').querySelector('i').style.width = Math.min(99, (Math.abs(c.v) * 99) / v.boost) + 0.8 + '%';
     if (!drag && focusTimer <= 0) {
       state.camYaw = mixAngle(state.camYaw, c.yaw, 1 - Math.exp(-dt * 5.6));
       state.pitch += ([-0.186, -0.31, -0.038][state.view] - state.pitch) * (1 - Math.exp(-dt * 2.4));
@@ -1338,15 +1576,31 @@ function boot() {
         dz = Math.abs(car.z - goal.z);
       const alongX = goal.z === roads.raceFront || goal.z === roads.back;
       if ((alongX ? dx : dz) < 1.2 && (alongX ? dz : dx) < 5.15) advance();
-    } else if (state.level === 1 && state.goal && distance(active(), state.goal) < 3.91) advance();
+    } else if (
+      state.level === 1 &&
+      state.goal &&
+      distance(active(), state.goal) < (state.goal.walk ? 1.16 : 3.91)
+    )
+      advance();
   }
-  function positionCamera() {
+  const cameraObstacles = new Set();
+  function positionCamera(dt) {
     const p = active(),
       drive = state.driving,
       idx = state.view;
     let d = (drive ? [7.79, 12.43, 5.49] : [4.83, 8.4, 3.39])[idx] * zoom;
     if (drive && auto.type.id !== 'car') d *= [0.713, 0.82, 0.656][idx];
-    let pitch = state.pitch;
+    // Release the establishing angle only as the player walks through the gate.
+    if (gateView && !drive && idx === 0 && state.level === 1) {
+      if (distance(p, initial) > 0.35) {
+        state.pitch += (-0.069 - state.pitch) * (1 - Math.exp(-dt * 2.6));
+        if (state.pitch < -0.068) gateView = false;
+      }
+    } else gateView = false;
+    const running = !drive && idx === 0 && !calm.matches ? clamp((Math.hypot(p.vx, p.vz) - 4) / 3, 0, 1) : 0;
+    runBlend += (running - runBlend) * (1 - Math.exp(-dt * 5));
+    if (Math.abs(running - runBlend) < 0.001) runBlend = running;
+    const pitch = state.pitch;
     const aspect = camera.aspect;
     const corridor =
       !drive && idx === 3 && state.level > 1 && !['gym', 'male', 'female'].includes(upper?.f.b.id);
@@ -1358,7 +1612,7 @@ function boot() {
         ? 71 + Math.max(0, 1.25 - aspect) * 27
         : corridor
           ? 75 + Math.max(0, 1.25 - aspect) * 32
-          : 59 + Math.max(0, 1.35 - aspect) * 19 + (drive ? Math.abs(car.v) * 0.261 : 0);
+          : 59 + Math.max(0, 1.35 - aspect) * 19 + (drive ? Math.abs(car.v) * 0.261 : runBlend * 4.5);
     if (aspect < 1.1) d *= 1 + (1.1 - aspect) * 0.68;
     if (camera.fov !== fov) {
       camera.fov = fov;
@@ -1367,7 +1621,7 @@ function boot() {
     if ((idx === 3 || climbing) && !drive) {
       camera.position.set(
         player.x,
-        floorY() + stair.height() + gardenRise(player.x, player.z) + 1.67 + player.y,
+        floorY() + stair.height() + (player.deck || 0) + gardenRise(player.x, player.z) + 1.67 + player.y,
         player.z
       );
       camera.rotation.set(pitch, state.camYaw, 0, 'YXZ');
@@ -1378,12 +1632,12 @@ function boot() {
     }
     const sn = Math.sin(state.camYaw),
       cs = Math.cos(state.camYaw);
-    const targetY = gardenRise(p.x, p.z) + (drive ? 1.46 : 1.81 + player.y * 0.69);
+    const targetY = gardenRise(p.x, p.z) + (p.deck || 0) + (drive ? 1.46 : 1.81 + player.y * 0.69);
     const yOffset = (drive ? 0.28 : 0.29) - Math.sin(pitch) * d;
     const dx = sn * d * Math.cos(pitch) + (drive ? 0 : 0.259 * cs),
       dz = cs * d * Math.cos(pitch) - (drive ? 0 : 0.259 * sn);
     let end = 1;
-    for (const b of walls()) {
+    for (const b of cameraWalls(walls(), p.x, p.z, dx, dz, cameraObstacles)) {
       if (b.h < 0.9) continue;
       const u = (b.left - p.x - 0.2) / (dx || 1e-7),
         v = (b.right - p.x + 0.2) / (dx || 1e-7);
@@ -1399,6 +1653,9 @@ function boot() {
     );
     const high = underRoof ? 3.21 : 11;
     if (yOffset > 0 && underRoof) end = Math.min(end, Math.max(0.06, (high - targetY) / yOffset));
+    // Retract immediately at a wall, ease back out after the doorway clears.
+    cameraReach = calm.matches || end <= cameraReach ? end : end + (cameraReach - end) * Math.exp(-dt * 10);
+    end = cameraReach;
     camera.position.set(
       p.x + dx * end,
       floorY() + clamp(targetY + yOffset * end, 0.47, high),
@@ -1410,24 +1667,37 @@ function boot() {
     auto.root.visible = !drive || end * d > 2.54;
   }
   const project = V();
-  function tag(el, x, y, z, allowed) {
-    if (!allowed) {
-      el.hidden = true;
-      return;
-    }
+  function hide(el, value) {
+    if (el.hidden !== value) el.hidden = value;
+  }
+  function tag(el, x, y, z, allowed, keepAtEdge = false) {
+    if (!allowed) return hide(el, true);
     project.set(x, y, z).project(camera);
-    el.hidden = project.z > 1 || project.z < 0 || Math.abs(project.x) > 0.93 || Math.abs(project.y) > 0.91;
-    if (!el.hidden) {
+    const offscreen =
+      project.z > 1 || project.z < 0 || Math.abs(project.x) > 0.93 || Math.abs(project.y) > 0.91;
+    if (keepAtEdge) el.classList.toggle('offscreen', offscreen);
+    hide(el, offscreen && !keepAtEdge);
+    if (!offscreen) {
       el.style.left = (project.x + 1) * 50 + '%';
       el.style.top = (1 - project.y) * 50 + '%';
     }
   }
+  function put(id, text) {
+    const el = $(id);
+    if (el.textContent !== text) el.textContent = text;
+  }
   function updateHud(dt) {
     if (hidden) return;
+    if (state.driving) {
+      put('km', String(Math.round(Math.abs(car.v) * 3.6)));
+      put('gear', car.v < -0.01 ? 'R' : 'D');
+      $('speed').querySelector('i').style.width =
+        Math.min(99, (Math.abs(car.v) * 99) / auto.type.boost) + 0.8 + '%';
+    }
     life.phone.crew.project();
     const p = active(),
       t = state.goal;
-    $('lift').hidden = !nearLift() || !!stair.current() || stair.active;
+    hide($('lift'), !nearLift() || !!stair.current() || stair.active);
     if (!$('lift').hidden) {
       const bankName =
         liftBank() === 'building'
@@ -1438,11 +1708,14 @@ function boot() {
       if ($('liftLabel').textContent !== bankName) $('liftLabel').textContent = bankName;
     }
     const upstairs = state.level !== 1;
-    $('quest').hidden = upstairs;
-    tag($('ride'), car.x, 1.965, car.z, !state.driving && canEnter());
+    hide($('quest'), upstairs || !t);
+    const inReach = !state.driving && canEnter();
+    hide($('enter'), !inReach && !state.driving);
+    tag($('ride'), car.x, 1.965, car.z, inReach, true);
+    if (state.driving ? Math.abs(car.v) > 3 : distance(player, initial) > 4) $('keys').classList.add('quiet');
     if (t && !upstairs) {
       const dist = distance(t, p);
-      $('metres').textContent = Math.round(dist) + ' m';
+      put('metres', Math.round(dist) + ' m');
       tag(
         $('marker'),
         t.x,
@@ -1450,25 +1723,50 @@ function boot() {
         t.z,
         true
       );
-    } else $('marker').hidden = true;
+    } else hide($('marker'), true);
     if (performance.now() > toastUntil) $('toast').classList.remove('show');
     miniTimer -= dt;
     if (miniTimer <= 0) {
+      miniTimer = 0.047;
+      // The minimap has no moving traffic. An idle player needs no canvas redraw.
+      if (
+        lastRadar &&
+        lastRadar.x === p.x &&
+        lastRadar.z === p.z &&
+        lastRadar.yaw === state.camYaw &&
+        lastRadar.level === state.level &&
+        lastRadar.driving === state.driving &&
+        lastRadar.cx === car.x &&
+        lastRadar.cz === car.z &&
+        lastRadar.cyaw === car.yaw
+      )
+        return;
+      lastRadar = {
+        x: p.x,
+        z: p.z,
+        yaw: state.camYaw,
+        level: state.level,
+        driving: state.driving,
+        cx: car.x,
+        cz: car.z,
+        cyaw: car.yaw,
+      };
       const building = placeAt(p),
         f = building?.levels[state.level],
         room = roomAt(f, p);
       const [loc, en] = f
         ? [building.name + ' ' + floorText(f.i), room ? room.code + ' ' + room.label : f.desc]
         : locationAt(p);
-      $('location').textContent = loc;
-      $('locEn').textContent = en;
-      if (!upstairs) updatePath();
+      put('location', loc);
+      put('locEn', en);
+      if (!upstairs && t) updatePath();
       map.mini({ ...snap(), levelWalls: walls(), floorPlan: f });
-      miniTimer = 0.047;
     }
   }
   life = campusLife({
     stair,
+    sound,
+    audio,
     auto,
     openGarage,
     useCar() {
@@ -1500,6 +1798,8 @@ function boot() {
     travel,
     day,
     clearKeys,
+    input,
+    stick,
     load,
     save,
     time: () => time,
@@ -1510,10 +1810,12 @@ function boot() {
   });
   // The offline comparison opens at a fixed street viewpoint. The player can walk from there.
   const streetViews = new Map([
+    ...shopWalk.map(([key, ...spot]) => ['#shops-' + key, [...spot, 3]]),
+    ...doorWalk.map(([key, ...spot]) => ['#view-' + key, [...spot, 3]]),
     ['#street-yucai', ['育才街口', -9.42, 5.1, PI, 0.267, 3]],
     ['#street-cross', ['對街商家', 5, 15.4, -2.947, 0.219, 3]],
     ['#street-gatefront', ['回望正門', 9.73, 29.2, 0.287, 0.124, 3]],
-    ['#street-avenue', ['公車停靠區', 61.5, 21.55, 1.943, 0.128, 3]],
+    ['#street-avenue', ['公車停靠區', -55.45, 13.2, 1.05, 0.064, 3]],
     ['#street-arcade', ['三民路騎樓', 27.9, 32.4, 1.682, 0.032, 3]],
   ]);
   if (location.hash === '#street-plan') {
@@ -1550,7 +1852,7 @@ function boot() {
   world.addEventListener('webglcontextrestored', () => {
     clearTimeout(warning);
     clearKeys();
-    quality(true);
+    quality('low');
     previous = performance.now();
     suspended = false;
     recovery.hidden = true;
@@ -1576,13 +1878,15 @@ function boot() {
       requestAnimationFrame(frame);
       return;
     }
-    let dt = clamp((now - previous) / 1000, 0, 0.085);
+    const elapsed = (now - previous) / 1000;
+    adapt(elapsed);
+    const dt = clamp(elapsed, 0, 0.085);
     previous = now;
     if (state.overview) {
       for (const { g } of campus.stairs) g.visible = true;
       orbitView(dt);
     } else if (!state.paused) {
-      let remaining = dt;
+      let remaining = dt * life.bus.rate;
       do {
         const step = Math.min(1 / 90, remaining);
         simulate(step);
@@ -1598,6 +1902,7 @@ function boot() {
               (upper.f.i >= 3 && ob.name !== '校園行道樹、圍牆與機車棚')));
       for (const ob of exteriors)
         ob.visible = !upper || upper.f.b.id === 'gym' || !ob.name.startsWith(upper.f.b.name);
+      campus.levels[1].openDoors(active(), state.view === 3 ? null : camera.position);
       const here = placeAt(active());
       for (const { b, parts, first, all } of galleries) {
         all.visible = here === b && state.level >= first && state.level <= 9;
@@ -1641,7 +1946,7 @@ function boot() {
       updatePeople(dt);
       life.update(dt, time);
       if (!life.session.render()) {
-        positionCamera();
+        positionCamera(dt);
         updateHud(dt);
       }
       view.draw(time, active().x, active().z);
@@ -1650,6 +1955,10 @@ function boot() {
     requestAnimationFrame(frame);
   }
   frame(previous);
+  // Even old #bus bookmarks leave the player on foot at a physical stop.
+  if (location.hash === '#bus') visit(arrival(platform(-1, 1)));
+  if (location.hash === '#bus-north') life.bus.start(platform(1, 1), true);
+  if (location.hash === '#bus-south') life.bus.start(platform(-1, 1), true);
   if (location.hash === '#activities') life.hub();
   if (location.hash === '#phone') life.phone.home();
   const destination = location.hash.slice(1);
@@ -1675,6 +1984,7 @@ function boot() {
     if (target) travel(target.f, target.r, destination.startsWith('hall-'));
   } else if (/^walk-\d+$/.test(destination)) visit(stopsOnFoot[+destination.slice(5) - 1]);
   $('boot').remove();
+  if (!destination && !state.goal && !played) $('arrival').hidden = false;
   if (__TEST__)
     window.inspectGame = {
       Raycaster: T.Raycaster,

@@ -16,6 +16,7 @@ import {
   panel,
   clamp,
   withSeed,
+  surface,
 } from './kit.js';
 import { coupe, person, brake, lightsCar } from './actors.js';
 export const vehicles = [
@@ -247,10 +248,33 @@ export function createFleet(scene) {
       if (!rider) {
         rider = withSeed(3407, () => person());
         rider.shadow.visible = false;
-        const helmet = group(rider.chest, 0, 0.875, -0.038);
-        ball(helmet, 0, 0.027, 0.014, 0.194, 0.181, 0.19, cream, 22);
-        ball(helmet, 0, 0.01, 0.014, 0.196, 0.085, 0.191, dark, 22);
-        box(helmet, 0, 0.123, 0.151, 0.061, 0.066, 0.033, mint);
+        const helmet = group(rider.head, 0, 0.041, 0);
+        ball(helmet, 0, 0.012, 0.011, 0.119, 0.112, 0.141, cream, 28);
+        ball(helmet, 0, -0.014, 0.009, 0.121, 0.061, 0.145, dark, 28);
+        const visor = [],
+          triangles = [];
+        for (let j = 0; j <= 8; j++) {
+          const t = j / 8;
+          for (let i = 0; i <= 32; i++) {
+            const a = (i / 32 - 0.5) * PI,
+              c = Math.cos(a),
+              r = 1 + 0.048 * Math.sin(t * PI);
+            visor.push(0.123 * r * Math.sin(a), -0.037 - 0.044 * c + t * (0.058 + 0.018 * c), -0.145 * r * c);
+            const k = j * 33 + i;
+            if (i && j) triangles.push(k - 34, k - 1, k, k, k - 33, k - 34);
+          }
+        }
+        surface(
+          helmet,
+          visor,
+          triangles,
+          new T.MeshPhongMaterial({ color: 0x243746, specular: 0x749cb8, shininess: 39, side: T.DoubleSide })
+        );
+        for (const s of [-1, 1]) {
+          ball(helmet, s * 0.109, -0.036, 0.008, 0.014, 0.052, 0.048, cream, 16);
+          ball(helmet, s * 0.122, -0.026, -0.001, 0.004, 0.013, 0.013, metal, 12);
+        }
+        ball(helmet, 0, 0.054, 0.141, 0.024, 0.013, 0.006, mint, 15);
         bake(helmet);
       }
       mounting.lean.add(rider.root);
@@ -296,18 +320,22 @@ export function createFleet(scene) {
     for (const { joint, s } of flaps)
       joint.rotation.z = s * (0.11 + Math.sin(phase * 1.59) * (0.14 + 0.82 * jolt));
     rider.root.visible = driving;
+    rider.blink(phase * 0.16);
     rider.root.position.set(0, -0.088, 0.185);
     rider.rig.position.y = 0;
     rider.chest.rotation.set(-0.171 - clamp((v - previous) * 0.09, -0.036, 0.034), 0, steer * 0.057);
     rider.head.rotation.set(0.11, steer * 0.27, 0);
     previous = v;
-    for (const { s, hip, knee, ankle, arm, elbow, foot } of rider.limbs) {
+    for (const { s, hip, knee, ankle, arm, elbow, foot, palm, fingers } of rider.limbs) {
       hip.rotation.set(1.275, 0, s * (duck ? 0.544 : 0.347));
       knee.rotation.set(-1.468, 0, 0);
       ankle.rotation.set(0.193, 0, -s * 0.215);
       foot.rotation.x = 0;
-      arm.rotation.set(0.719, 0, s * 0.062);
-      elbow.rotation.set(0.817, 0, 0);
+      arm.rotation.set(1.061, 0, s * 0.133);
+      elbow.rotation.set(0.654, 0, 0);
+      elbow.rotateY(s * 0.49);
+      palm.rotation.set(0.138, s * 0.9, -s * 0.095);
+      fingers.rotation.z = -s * 1.31;
     }
     if (timer <= 0) return;
     timer = Math.max(0, timer - dt);

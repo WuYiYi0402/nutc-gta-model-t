@@ -22,6 +22,8 @@ try {
     await p.waitForTimeout(220);
   }
   const state = () => p.evaluate(() => inspectGame.life.info);
+  // The starting position faces the gate. Paint is available in or beside the car.
+  await key('f');
   await key('q');
   await click('[aria-label="海洋藍"]');
   await key('Escape');
@@ -33,6 +35,7 @@ try {
   await key('q');
   await click('#applyPaint');
   assert.equal((await state()).points, 5);
+  await key('f');
   await go('order');
   await key('q');
   await click('.choices button');
@@ -71,13 +74,14 @@ try {
   assert.equal((await state()).points, 25);
   assert.ok(await p.evaluate(() => inspectGame.life.speed > 7.8));
   await go('bus');
-  for (const x of [44.15, -63.26]) {
-    await click('#nearby');
-    await click('.choices button');
-    await p.waitForTimeout(240);
-    assert.ok(await p.evaluate((x) => Math.abs(inspectGame.player.x - x) < 0.08, x));
-  }
-  console.log('Walking route, two handoffs, store, shuttle and saved paint passed.');
+  await click('.choices button');
+  assert.ok(await p.locator('#busHud').isVisible());
+  await key('Escape');
+  await click('#nearby');
+  assert.equal(await p.evaluate(() => inspectGame.life.bus.trip.origin.dir), 1);
+  await click('#busCancel');
+  assert.ok(await p.locator('#hud').isVisible());
+  console.log('Walking route, two handoffs, store, bus stop and saved paint passed.');
   const report = await p.evaluate(() => {
     const { life, simulate, menu, player, blocks } = inspectGame;
     const go = (id) => {
@@ -146,7 +150,7 @@ try {
   await p.waitForFunction(() => document.getElementById('locEn').textContent.includes('6601'));
   await key('q');
   const draw = async () => {
-    await p.locator('#drawing').waitFor({state:'visible',timeout:5000});
+    await p.locator('#drawing').waitFor({ state: 'visible', timeout: 5000 });
     const r = await p.locator('#drawing').boundingBox();
     await p.mouse.move(r.x + r.width * 0.28, r.y + r.height * 0.2);
     await p.mouse.down();

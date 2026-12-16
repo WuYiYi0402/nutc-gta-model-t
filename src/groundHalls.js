@@ -547,18 +547,11 @@ export function groundHall(ctx) {
   }
 }
 export function libraryGround(ctx) {
-  const { g, story } = ctx;
-  // This lobby belongs to the continuously visible library scene, not the
-  // on-demand classroom floors.
   kiosk(ctx, -5.308, 11.687, -H);
   water(ctx, -5.301, -21.862, -H);
-  board(ctx, -5.054, 1.283, -H, '中商大樓　展 覽 訊 息', 3.617, '#844929');
-  for (const s of sides) {
-    bench(ctx, -5.54, -10.676 + s * 2.053, -H);
-    for (let j = 0; j < 3; j++)
-      box(g, -10.159, story - 0.262, s * (3.85 + j * 7.298), 10.105, 0.244, 0.269, 0xd2c4ad);
-  }
-  display(ctx, -5.409, 24.586, -H, '圖書館', '館藏導覽　示意', [0x223e43, 0xf09337, 0xfbc978, '#223e43']);
+  board(ctx, -5.12, 1.283, -H, '中商大樓　展 覽 訊 息', 3.617, '#844929');
+  for (const s of sides) bench(ctx, -5.54, -10.676 + s * 2.053, -H);
+  board(ctx,-5.14,24.735,-H,'圖書館　樓層導覽',2.626,'#255457');
 }
 export function hongGround(g, story, link) {
   // Keep the through hall and lift approach clear. Nothing in the floor plane.

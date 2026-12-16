@@ -1,6 +1,73 @@
 # 國立臺中科技大學三民校區｜還原紀錄
 
-本版以三民路三段正門為起點，範圍包含校內主要建築、運動場及鄰近道路。資料核對日期為 2026 年 12 月 15 日。不同圖面、航照和照片拍攝於不同年份。遊戲採風格化建模，未經校方或現地測量驗收。
+本版以三民路三段正門為起點，範圍包含校內主要建築、運動場及鄰近道路。中商一樓、校門外三民路、育才街至一中街口及正門至花園廣場最近核對於 2026 年 12 月 16 日，其他區域沿用 12 月 15 日的紀錄。不同圖面、航照和照片拍攝於不同年份。遊戲採風格化建模，未經校方或現地測量驗收。
+
+## 三民路街區與 6 路乘車
+
+[從正門進入遊戲](NUTC-Bus.html) · [操作說明](README.md#在三民路搭-6-路公車)
+
+搭乘方式參考[臺中市交通局的乘車禮儀](https://www.taichung.gov.tw/3198061/post)和[台中客運票證服務](https://www.tcbus.com.tw/ticket.html)。玩家需主動招手、進入車廂、刷卡、提前按鈴，到站後再次刷卡。前門上車、後門下車是本遊戲採用的動線。座位數、車身尺寸、儀表板、車內顯示與語音為模擬，未逐車實測。車輛與乘客同時由 3D 引擎逐幀運算。動畫中的手勢、持卡與路面晃動使用程式控制。音效以 Web Audio 合成，報站只選本機中文語音。
+
+### 鴻華先進 FOXTRON Model T 電動公車
+
+- **車體**　依 [Model T 型錄第 4 頁](https://smartcity.org.tw/b2b/upload/ecatalog/supplier_pdf_en_1233_540.pdf#page=4)的車長 11.94 公尺、車寬 2.50 公尺、車高 3.279 公尺和軸距 6 公尺設定比例。車身外部的鏡頭、燈具和輪拱位置另按照片估算。
+- **臺中塗裝**　參考[臺中市政府發表的 Model T 照片](https://www.taichung.gov.tw/2520735/post)製作銀白下車身、深色連續窗帶、水平燈組、車頭綠色閃電與電子後視鏡外殼。車牌為虛構，遊戲兩個方向統一使用 Model T。市府資料所述車輛和路線並不代表 6 路的實際配車。
+- **車廂**　參考同一組市府照片中的輪椅與嬰兒車空間，並比對 [U-CAR 交車報導中的車內及駕駛座照片](https://news.u-car.com.tw/news/article/69583)。淺灰座椅、深色椅背、三角吊環、扶桿、灰色地板和間接照明為程式建模，沒有嵌入原始照片。座位編排、門位、LED 顯示和電子後視鏡螢幕是簡化設計，螢幕使用示意圖。
+- **動態**　車身隨加減速與轉向改變俯仰和側傾，停穩後降低車門側。司機雙手跟著方向盤，站立玩家可以抓住會擺動的吊環。電動馬達以輪速改變音高，加速、滑行與減速時的音量不同。聲音由遊戲合成，沒有使用車上錄音。
+
+依公車轉入站區與離站時車身掃過的範圍，調整了三民路的路邊汽機車停車位置。玩家可在行駛中移動、坐下與轉頭，車門關閉時限制走出車身。中途未按鈴仍短暫停靠，供其他乘客上車。
+
+臺中市政府交通局的 [6 路往忠義里](https://citybus-free.taichung.gov.tw/driving-map?goback=1&route=6) 第 7 至 9 站為臺中公園（三民路）、國立臺中科技大學、中友百貨。[往干城站](https://citybus-free.taichung.gov.tw/driving-map?goback=2&route=6) 第 55 至 57 站依反方向排列。這裡只模擬此段，兩端下車後仍然可走路、過行穿線和反向搭車。公車使用重新建模的低地板車體。站牌、班距、等候、號誌週期和刷卡均服務於遊戲操作，無即時資訊或實際扣款。到站距離依遊戲車輛位置計算。站牌附近可隨選安排下一班車。
+
+| Google 街景位置 | 本次依畫面調整 | 仍有誤差的部分 |
+| --- | --- | --- |
+| [校側候車亭](https://www.google.com/maps/@24.1493963,120.6838944,0a,73.7y,291h,90t/data=!3m4!1e1!3m2!1sB7XP69Z8_ODsHIaAAx0tmA!2e0?source=apiv3)、[2nd STREET](https://www.google.com/maps/@24.1492991,120.6839645,0a,73.7y,104h,90t/data=!3m4!1e1!3m2!1sA9aARShWT_kLyT9tLZXNUA!2e0?source=apiv3)、[對街停靠區](https://www.google.com/maps/@24.1492148,120.6839279,0a,73.7y,63h,90t/data=!3m4!1e1!3m2!1s1kvV_h4ribva-Cn9SgmV5A!2e0?source=apiv3)、[漢堡王](https://www.google.com/maps/@24.1502913,120.6843801,0a,73.7y,111h,90t/data=!3m4!1e1!3m2!1s_ao7u8iiC5Ix6A7vbAI1tg!2e0?source=apiv3) | 棚柱、棋盤格地磚、時刻表架、兩側不同站位與停靠區，移除漢堡王前的接駁點。 | 校側棚柱和站牌寬度、對街上車位置為推估。 |
+| [跨街天橋](https://www.google.com/maps/@24.1488668,120.6837828,0a,73.7y,53h,90t/data=!3m4!1e1!3m2!1sfbaS3hMYYtuwKY_Vb-pFsw!2e0?source=apiv3)、[校側梯段](https://www.google.com/maps/@24.1490409,120.6837422,0a,73.7y,291h,90t/data=!3m4!1e1!3m2!1s2DI7USiCWd8HEzo6wAjLwA!2e0?source=apiv3)、[對街店屋](https://www.google.com/maps/@24.1486064,120.683674,0a,73.7y,113h,90t/data=!3m4!1e1!3m2!1scJH-D2nW9LkoPuOrBDi_yQ!2e0?source=apiv3) | 藍色梁、兩端反向梯段、護欄、電箱與店面。可從兩側登橋，車輛由下方通過。 | 高度、梯級數量與坡度為遊戲設定，施工狀態未模擬。 |
+| [往中友](https://www.google.com/maps/@24.1519094,120.684944,0a,73.7y,26h,90t/data=!3m4!1e1!3m2!1sEiOsl-vaEVjgYhtKJFxJwA!2e0?source=apiv3)、[中友 B 棟](https://www.google.com/maps/@24.1522504,120.685092,0a,73.7y,292h,90t/data=!3m4!1e1!3m2!1sZYW7IvztzHDyHUFkB7b78g!2e0?source=apiv3)、[A 棟](https://www.google.com/maps/@24.1525103,120.6852049,0a,73.7y,282h,90t/data=!3m4!1e1!3m2!1s17C7Xosd1MqFFWxg3kM3WA!2e0?source=apiv3)、[轉角](https://www.google.com/maps/@24.1528446,120.6854477,0a,73.7y,285h,90t/data=!3m4!1e1!3m2!1sn_iRVDaLuzeUejEqf_jQtw!2e0?source=apiv3) | 紅褐色柱廊、入口、盆栽、百貨牆面和路邊車位。 | 百貨外牆比例與入口分段為估算。沒有室內樓層。 |
+| [手機店街廓](https://www.google.com/maps/@24.1520397,120.68511,0a,73.7y,114h,90t/data=!3m4!1e1!3m2!1sUaoV7aoSVF_te0IBkUnIlA!2e0?source=apiv3)、[珠寶店](https://www.google.com/maps/@24.1522862,120.6852165,0a,73.7y,111h,90t/data=!3m4!1e1!3m2!1sraSmQJmP33weUHjVZK-Nrg!2e0?source=apiv3)、[餐廳](https://www.google.com/maps/@24.1523728,120.6852546,0a,73.7y,88h,90t/data=!3m4!1e1!3m2!1s1l-bAu8DS80Tubd6t2RfNQ!2e0?source=apiv3)、[行穿線](https://www.google.com/maps/@24.1525781,120.6853398,0a,73.7y,32h,90t/data=!3m4!1e1!3m2!1s7oV3Mz3RdrhNqpPVsn37IA!2e0?source=apiv3) | 店面材質與字色、直立招牌、騎樓、綠底行穿線。 | 招牌與商品均重繪，沒有逐戶丈量。 |
+| [相機店](https://www.google.com/maps/@24.1467247,120.6827641,0a,73.7y,295h,90t/data=!3m4!1e1!3m2!1snhTBIt_ZIft-bwgd9yyFFA!2e0?source=apiv3)、[停靠區](https://www.google.com/maps/@24.1454631,120.6821731,0a,73.7y,216h,90t/data=!3m4!1e1!3m2!1sx0YZPxf5c6CVWCcR5mDklA!2e0?source=apiv3)、[公園花台](https://www.google.com/maps/@24.1455105,120.6823712,0a,73.7y,143h,90t/data=!3m4!1e1!3m2!1s0XgHJh-T-u-VfogVVyQSUA!2e0?source=apiv3)、[公園路口](https://www.google.com/maps/@24.1443991,120.6819165,0a,73.7y,35h,90t/data=!3m4!1e1!3m2!1s6AX9otc6yIlAscgBMxoEEw!2e0?source=apiv3) | 靠公園的行道樹、淺色花台、停車場入口意象、對面商家與分隔護欄。 | 道路按三民路軸線直線化，公園內部和支巷為遠景。 |
+
+[內政部國土管理署的道路改善說明](https://www.nlma.gov.tw/ch/titlelist/news/16938)提到三民路三段人行道、號誌和庇護島的工程。街景拍攝時間不同，不能當作完工現況。新增的街景地標之外，沿途仍有以共用立面組成的街廓。店前外帶採用遊戲點數及模擬菜單。乘車、路人、號誌變化與點餐均由 HTML 執行，靜態 GLB 含街道、天橋及站牌。
+
+## 三民路正門對街至育才街、一中街口
+
+[37 個街景參考點與遊戲前後對照](NUTC-Yucai.html) · [58 秒遊戲內走讀](NUTC-Yucai.mp4) · [六張預覽](NUTC-Yucai.jpg)
+
+本次用 Google 地圖街景核對街道可見的相對位置。下表連結保留觀察位置和方向。對照頁預設顯示新版遊戲，按下街景按鈕才會向 Google 要求該處附近的全景。影像由 Google 提供，未收錄在遊戲、模型或離線圖片裡。遊戲畫面由 3D 模型渲染，圖文、招牌和陳列重新繪製。滑桿兩側是同一遊戲機位，左側為上一版，右側為這次更新。街景相機在車道上，視線高度、焦距和遊戲起點會有差異。
+
+| 路段與 Google 街景 | 本次可以核對的特徵 | 推估部分 |
+| --- | --- | --- |
+| [校門對街](https://www.google.com/maps/@24.149983,120.6841717,0a,73.7y,111h,94t/data=!3m4!1e1!3m2!1sZt7MPF5aLZppOQaBqWoK9w!2e0?source=apiv3)、[美術社](https://www.google.com/maps/@24.1501192,120.6843064,0a,73.7y,111h,94t/data=!3m4!1e1!3m2!1s1ZVoyLeyNGgKogSIId3Lfg!2e0?source=apiv3)、[超商](https://www.google.com/maps/@24.1500638,120.6842036,0a,73.7y,107h,94t/data=!3m4!1e1!3m2!1sIGSFVg3CfEOv1dGxL2mm9w!2e0?source=apiv3) | 綠底白色行穿線、藍色診所招牌、超商招牌橫帶、HARPER 的留白、美術社的直招與橫招。 | 騎樓深度、柱位、櫥窗背後的貨架與窗框尺寸。 |
+| [魚刺人](https://www.google.com/maps/@24.149905,120.6841508,0a,73.7y,113h,97t/data=!3m4!1e1!3m2!1sMGDiXnqAjK9kNkCn-tuMvQ!2e0?source=apiv3)、[上品大廈](https://www.google.com/maps/@24.1498219,120.6840691,0a,73.7y,128h,96t/data=!3m4!1e1!3m2!1sFMZ332K2mVs5t52DPXfhWQ!2e0?source=apiv3)、[三民路車道](https://www.google.com/maps/@24.149905,120.6841508,0a,73.7y,21h,89t/data=!3m4!1e1!3m2!1sMGDiXnqAjK9kNkCn-tuMvQ!2e0?source=apiv3) | 雞蛋糕店斜切轉角、青綠和橘色看板、茶店圓招、對面深灰色立面、近路口待轉區和分隔島缺口。 | 樓層高度、號誌、招牌文字、店前攤車及機車的精確位置。 |
+| [育才街口](https://www.google.com/maps/@24.1498088,120.6842739,0a,73.7y,110h,89t/data=!3m4!1e1!3m2!1snoyhk2HkUfDcikcj2pw_Zw!2e0?source=apiv3)、[沿街店屋](https://www.google.com/maps/@24.1497735,120.6843709,0a,73.7y,110h,90t/data=!3m4!1e1!3m2!1s__DmJeOB_HNQ9ajT6QMEIA!2e0?source=apiv3)、[中段](https://www.google.com/maps/@24.1497202,120.684567,0a,73.7y,120h,90t/data=!3m4!1e1!3m2!1s7CEZufznLVKvjXX0EMJMdA!2e0?source=apiv3)、[回望三民路](https://www.google.com/maps/@24.1496521,120.6847539,0a,73.7y,291h,90t/data=!3m4!1e1!3m2!1saxVpm-c5XLW3vjMRcVeneQ!2e0?source=apiv3) | 左右店面順序、茶飲店、眼鏡行、鞋架、紅白花紋雨棚、外推鐵窗和雙黃線轉為虛線的位置。 | 店面分段、遮擋處、騎樓內部、招牌小字與機車密度。部分小店採用簡化字樣。 |
+| [六巷攤位](https://www.google.com/maps/@24.1496227,120.6848421,0a,73.7y,33h,90t/data=!3m4!1e1!3m2!1sCYntIYaDbsS_sCq650rrTA!2e0?source=apiv3)、[往一中街方向](https://www.google.com/maps/@24.1495918,120.6849335,0a,73.7y,115h,89t/data=!3m4!1e1!3m2!1sW5gC7GHh499cbFiJekjpTw!2e0?source=apiv3) | 黃色飲料店招牌與福州包攤車相鄰，前方街口有行穿線。 | 路口旁建築、路樹與再往前的街廓為遠景。支巷只做到巷口。 |
+| [太平路方向](https://www.google.com/maps/@24.1484241,120.6835992,0a,73.7y,109h,95t/data=!3m4!1e1!3m2!1sLdBPAgtyZcWbjhATdSLuWA!2e0?source=apiv3)、[文具百貨](https://www.google.com/maps/@24.1487809,120.6837474,0a,73.7y,118h,94t/data=!3m4!1e1!3m2!1sRW5Hzm7T63EoRGv8QeKnAQ!2e0?source=apiv3)、[潮玩店](https://www.google.com/maps/@24.1491279,120.6838902,0a,73.7y,113h,92t/data=!3m4!1e1!3m2!1seTkAySSTH1RwoICWm_5ieg!2e0?source=apiv3)、[OSMAR](https://www.google.com/maps/@24.1492148,120.6839279,0a,73.7y,125h,93t/data=!3m4!1e1!3m2!1s1kvV_h4ribva-Cn9SgmV5A!2e0?source=apiv3) | 黃色眼鏡招牌、綠色文具店大招、成排小商品櫃、兩間並列的淺色店面。 | 沿用街廓大致分段，最遠端及街景未涵蓋的店屋仍為簡化立面。 |
+| [D+AF](https://www.google.com/maps/@24.1493844,120.6839998,0a,73.7y,111h,96t/data=!3m4!1e1!3m2!1s5twSKQX0EDe5HeChxDHLxA!2e0?source=apiv3)、[ONE BOY 與巷子](https://www.google.com/maps/@24.1494792,120.6839288,0a,73.7y,116h,94t/data=!3m4!1e1!3m2!1s4dt7FqSQxpWUYQZMc3lMFQ!2e0?source=apiv3)、[綠色店面](https://www.google.com/maps/@24.1495566,120.6840698,0a,73.7y,110h,96t/data=!3m4!1e1!3m2!1sCptQ_9im9IMtyEP86KhGSA!2e0?source=apiv3) | 窗簾、白色凹窗、銀灰色直紋覆板、綠色門框、雙開間及兩店間的巷道。 | 招牌尺寸、櫥窗陳列和臨時卸貨配置。 |
+| [白色拱門](https://www.google.com/maps/@24.1502059,120.6843437,0a,73.7y,111h,98t/data=!3m4!1e1!3m2!1se1FOr4UUzsxPgVMnZUw0rQ!2e0?source=apiv3)、[漢堡王](https://www.google.com/maps/@24.1502913,120.6843801,0a,73.7y,107h,94t/data=!3m4!1e1!3m2!1s_ao7u8iiC5Ix6A7vbAI1tg!2e0?source=apiv3)、[往中友方向](https://www.google.com/maps/@24.1502292,120.6842748,0a,73.7y,22h,90t/data=!3m4!1e1!3m2!1snrWZfpLNDoL_QFozdDb6Jw!2e0?source=apiv3) | 白色拱門、盆栽和矮凳、木色底板、圓招與玻璃窗帶、出租店屋的紅柱。 | 沒有收錄個人廣告、電話或車牌。臨時施工物件未建。漢堡王前已移除遊戲接駁牌。 |
+| [育才派出所](https://www.google.com/maps/@24.1505413,120.6844879,0a,73.7y,111h,94t/data=!3m4!1e1!3m2!1siK0epDiMNGZXaBZV8DX0nw!2e0?source=apiv3)、[橘色直招](https://www.google.com/maps/@24.1506593,120.6844547,0a,73.7y,112h,96t/data=!3m4!1e1!3m2!1s8VqO_MBLgDfVitNuR8bEzg!2e0?source=apiv3)、[黑色鞋店招牌](https://www.google.com/maps/@24.1509211,120.6845649,0a,73.7y,118h,95t/data=!3m4!1e1!3m2!1srCE887rWfIbM0eTPo-GFfw!2e0?source=apiv3)、[郵局](https://www.google.com/maps/@24.1510948,120.684637,0a,73.7y,114h,97t/data=!3m4!1e1!3m2!1sckmY7Ltgg01Cm0dFu70TtA!2e0?source=apiv3)、[服飾與餐飲](https://www.google.com/maps/@24.1511799,120.6847509,0a,73.7y,110h,94t/data=!3m4!1e1!3m2!1skP8ksiTDoYmXd1BP4_WJig!2e0?source=apiv3)、[電動機車門市](https://www.google.com/maps/@24.1513602,120.6847456,0a,73.7y,113h,93t/data=!3m4!1e1!3m2!1sshaWjBcXZZpfT3WjoOsFwQ!2e0?source=apiv3) | 紅磚柱廊、玻璃帷幕、退縮門面、紅綠郵筒、機車列、側掛招牌與廣告帶。 | 局部路旁停車、窗格及廣告按比例重繪。路旁車輛是固定陳設。 |
+| [七盞茶](https://www.google.com/maps/@24.1497735,120.6843709,0a,73.7y,19h,96t/data=!3m4!1e1!3m2!1s__DmJeOB_HNQ9ajT6QMEIA!2e0?source=apiv3)、[對面入口](https://www.google.com/maps/@24.1497735,120.6843709,0a,73.7y,205h,96t/data=!3m4!1e1!3m2!1s__DmJeOB_HNQ9ajT6QMEIA!2e0?source=apiv3)、[扭蛋店](https://www.google.com/maps/@24.1497466,120.6844694,0a,73.7y,6h,93t/data=!3m4!1e1!3m2!1spbnbqoeWgd5lxGunq7-S1w!2e0?source=apiv3)、[黑色門面](https://www.google.com/maps/@24.1497202,120.684567,0a,73.7y,35h,94t/data=!3m4!1e1!3m2!1s7CEZufznLVKvjXX0EMJMdA!2e0?source=apiv3)、[服飾店](https://www.google.com/maps/@24.1497202,120.684567,0a,73.7y,176h,92t/data=!3m4!1e1!3m2!1s7CEZufznLVKvjXX0EMJMdA!2e0?source=apiv3) | 雙排冷氣、藍底金字、茶店和入口短階、扭蛋櫃、鐵捲門、黑色橫招。 | 樓梯是門面細節，未延伸到上層。 |
+| [眼鏡店](https://www.google.com/maps/@24.1496861,120.6846619,0a,73.7y,36h,94t/data=!3m4!1e1!3m2!1spnuBLz9Wu1m0584rlvzrUw!2e0?source=apiv3)、[鞋店旁](https://www.google.com/maps/@24.1496861,120.6846619,0a,73.7y,186h,95t/data=!3m4!1e1!3m2!1spnuBLz9Wu1m0584rlvzrUw!2e0?source=apiv3)、[雲朵機台](https://www.google.com/maps/@24.1496521,120.6847539,0a,73.7y,20h,95t/data=!3m4!1e1!3m2!1saxVpm-c5XLW3vjMRcVeneQ!2e0?source=apiv3)、[側面捲門](https://www.google.com/maps/@24.1496521,120.6847539,0a,73.7y,205h,93t/data=!3m4!1e1!3m2!1saxVpm-c5XLW3vjMRcVeneQ!2e0?source=apiv3)、[金色字樣](https://www.google.com/maps/@24.1496227,120.6848421,0a,73.7y,207h,93t/data=!3m4!1e1!3m2!1sCYntIYaDbsS_sCq650rrTA!2e0?source=apiv3)、[右側眼鏡行](https://www.google.com/maps/@24.1496227,120.6848421,0a,73.7y,139h,93t/data=!3m4!1e1!3m2!1sCYntIYaDbsS_sCq650rrTA!2e0?source=apiv3) | 黃色橫招、紅白雨棚、粉色直條板、外推鐵窗、拍貼機、水果攤與服飾陳列。 | 店家更替和全景拼接會影響店面辨識。沒有核實招牌所示促銷。 |
+| [最後兩側店面](https://www.google.com/maps/@24.1495605,120.6850191,0a,73.7y,18h,94t/data=!3m4!1e1!3m2!1suyYN2NXJ2BwkGkfc-xU4ew!2e0?source=apiv3)、[皮件店](https://www.google.com/maps/@24.1495605,120.6850191,0a,73.7y,202h,94t/data=!3m4!1e1!3m2!1suyYN2NXJ2BwkGkfc-xU4ew!2e0?source=apiv3)、[前方路口](https://www.google.com/maps/@24.1495605,120.6850191,0a,73.7y,109h,91t/data=!3m4!1e1!3m2!1suyYN2NXJ2BwkGkfc-xU4ew!2e0?source=apiv3) | 黃底紅圈招牌、藍棚、白色轉角門面、斑馬線、對面左側樹列及右側愛廣場。 | 只開放到一中街口，再往前的街廓為遠景。 |
+
+街景拍攝日期不一，檢視日期不代表拍攝日期。店名、攤位和陳列不代表即時營業情況。路寬及巷口沿用[國土測繪中心圖資](https://maps.nlsc.gov.tw/S09SOA/pro/Wmts_ajax_main.jsp)的既有估算，再依街景調整。早期定位另參考[校方商家圖](https://student.nutc.edu.tw/var/file/20/1020/img/2298/157789034.pdf#page=1)、[三能眼鏡](https://yizhong.taiwan-hong.com/store_detail.php?id=9)和[福州包攤車照片](https://apoarea.tw/fuzhou-buns/)。育才街兩側共用 34 段立面表現商店和陳列，沒有逐戶量測，也沒有建完整店內空間。
+
+`tools/check-street.mjs` 測試兩處行穿線、8 段騎樓正反向通行、育才街三條步行線、正反向駕車與校門往返導航。首次測試發現車頭到達一中街口時過早碰到邊界，已移動邊界並重測通過。`tools/check-yucai.mjs` 用桌面和 390 × 844 直向模擬測試 37 組前後圖、網址、滑桿和進入遊戲，離線測試以替代頁檢查外部檢視器。另以桌面瀏覽器連網確認 37 個視角各自開啟的 Google 全景。走讀影片中曾看到一中街口的轉角招牌跨到車道上方，修正後補測車道中心及兩側的視線。手機結果限於瀏覽器模擬。
+
+## 中商一樓與校門外（前一版對照）
+
+[16 組遊戲內對照](NUTC-Doors.html) · [走讀影片](NUTC-Doors.mp4) · [六個視角](NUTC-Doors.jpg)
+
+對照頁沿用相同機位分別渲染前一版和這一版。影片前後各 15 秒，鏡頭按預設路線移動。每段可在遊戲中自行走訪。公開照片與圖面用來核對位置與可見特徵，未把原圖貼到遊戲場景。貼圖、看板、期刊封面與展板圖形以程式繪製。
+
+| 位置與依據 | 這次改動 | 仍有誤差的部分 |
+|---|---|---|
+| [中商一樓平面圖第 21 頁](https://es.nutc.edu.tw/var/file/43/1043/img/336398853.pdf#page=21)、[圖書館一樓詳圖](https://elib.nutc.edu.tw/var/file/115/1115/img/3506/626367811.jpg)、[校園導覽](https://popworld.cc/guide/1349/webView) | 從中商廣場進門後左側設樓梯與相對的教學區電梯，右邊接圖書館，中央通道串連兩側出口。樓梯可走到二樓，二樓西側梯廳也留出通路。 | 雨遮深度、字牌、玻璃分格、門向、梯段尺寸與照明排列依比例製作。靠近開門為遊戲設定。另一端簡化了部分牆體、階梯與附屬空間。 |
+| [圖書館樓層導覽](https://elib.nutc.edu.tw/p/404-1115-119675.php)及[入口與期刊區照片](https://elib.nutc.edu.tw/var/file/115/1115/img/3506/118039090.jpg) | 橘色門楣和側柱、白框玻璃、右上方螢幕、入館通道、借還書櫃檯、專用電梯、低書架與燈具。 | 螢幕內容為示意。書櫃數量、書桌、電腦及燈具未逐件實測，館內部分隔間仍為簡化模型。 |
+| [商設系展覽照片](https://codesign.nutc.edu.tw/p/16-1056-113778.php)及[校方展覽報導](https://www.nutc.edu.tw/p/16-1000-103713.php) | 展示區的方柱、深淺石材地坪、軌道燈及雙面展板。 | 展板內容和展期無關，地磚密度、燈位及光影屬模型表現。 |
+| [市府三民路工程說明第七張圖](https://www.taichung.gov.tw/3144088/post)、[校方商家照片](https://student.nutc.edu.tw/var/file/20/1020/img/2298/157789034.pdf#page=1)、[診所地址](https://dentist-pass.tw/clinic.php?id=3703260014)、[聯成分校地址](https://www.lccnet.com.tw/lccnet/course/location/8) | 從校門向外看，補上超商柱面、警告牌、診所藍色招牌、橫向窗帶、眼鏡廣告及轉角斜面分格。育才街兩側加入停放機車與行人。 | 市府圖片是工程示意，這次取其街廓和背景立面作參考。商家、招牌和外牆參照不同年份資料，樓高、門面寬和廣告文字均有推估。沒有核實即時營業狀態。 |
+| [市府三民路路平紀錄](https://www.taichung.gov.tw/8868/8872/9962/1235090/) | 依照片的三民路護欄造型重做混凝土基座、雙環、上緣折線與側邊黃線。保留兩處行穿線與分隔島缺口。 | 護欄樣式沿路套用，未能核對校門口的每一段。路燈、號誌與支臂位置為估算。前一版沿用白色行穿線，這次依 Google 街景調整為綠底白條。 |
+
+`tools/check-doors.mjs` 以 Chrome 離線桌面及直向手機模擬檢查對照圖、滑桿、啟動遊戲、起點淨空、雙側開門及梯廳提示。道路測試涵蓋 43 條路徑、12,086 個取樣點，以及正反向跑動與 WebGL 恢復測試。這些是遊戲內測試，沒有手機實機或現場測量紀錄。
 
 ## 車庫與校門
 
@@ -31,7 +98,7 @@
 
 ## 三民路正門內側到昌明樓
 
-[逐站比較 11 個視角](NUTC-EntryWalk.html)　·　[校內橫道](index.html#entry-Lane)　·　[回頭看校門](index.html#entry-Return)
+[逐站比較 15 個視角](NUTC-EntryWalk.html)　·　[校內橫道](index.html#entry-Lane)　·　[回頭看校門](index.html#entry-Return)
 
 同一站的兩張圖都由遊戲產生，使用相同座標、1.67 公尺視高、59 度垂直視角。這方便判斷改版前後的空間變化，無法用來證明現地尺寸。
 
@@ -43,7 +110,17 @@
 | 校名、階梯及廣場 | [校方專訪首圖](https://www.nutc.edu.tw/p/404-1000-130304.php)、[座椅及花叢俯拍](https://student.nutc.edu.tw/var/file/20/1020/img/1989/478491681.jpg) | 採用專訪所見藍白立體字。曲面展板向校門彎出，調整碰撞範圍及步道分縫。座椅補上石板接縫、盆栽與成叢杜鵑。未將市集攤位做成常設設施。 |
 | 昌明樓前 | [學務處照片的校門遠景](https://student.nutc.edu.tw/var/file/20/1020/randimg/mobileadv_2487_3191886_76317.jpg) | 依照片中央深色門楣與金字調整雨遮。深度、燈具數量與面板接縫是模型設計。 |
 
-遊戲提供 11 個第一人稱起點。新增的「校門內橫道往弘業樓」銜接兩條側道。測試時發現廣場座椅的第一個預設起點落在景觀燈底座內，移到燈座旁空地後重跑全部起點，均無重疊。
+這條路線目前有 15 個第一人稱起點。按 M 選擇以「正門」開頭的地點，或開啟[遊戲內走讀影片](NUTC-EntryWalk.mp4)。影片沿預設鏡頭路線從三民路走入，經兩側校舍、藍白校名與右側階梯，畫面由遊戲引擎算出。
+
+### 12 月 16 日沿線複核
+
+- **三民路到門柱**　按[學務處正面照](https://student.nutc.edu.tw/var/file/20/1020/randimg/mobileadv_2487_3191886_76317.jpg)重新比對主簷、校名橫匾與門洞比例。降低簷頂，將折門收向柱腳，左牆保留校徽與電子看板，右牆另做較寬的淺色框。照片裡的週年布置與遊戲內公告屬不同時期。
+- **門內橫道**　參考[花園廣場俯拍](https://popworld.cc/guide/1349/webView)，減淡圓面中央花紋，在拼石橫徑補上深色嵌塊。右側草地降低部分灌木，露出樹木支撐架。樹種和棵數維持原有分區統計，沒有逐株定位。
+- **朝左看**　[行政大樓與資訊館](index.html#entry-WestCourt)的窗框、上窗、框邊與外牆分格參考[學務處合照背景](https://student.nutc.edu.tw/var/file/20/1020/img/1989/874056159.jpg)。昌明樓的紅磚窗下牆與屋頂格柵取自[側道遠景](https://student.nutc.edu.tw/var/file/20/1020/img/1989/143963160.jpg)，背面與材質細部仍為推估。
+- **朝右看**　[弘業樓前](index.html#entry-ArchRow)參考[導覽俯拍](https://popworld.cc/guide/1349/webView)的拱窗、冷氣、窗間柱與樹列。[沿側道前進](index.html#entry-HongWalk)時，按[市集照片](https://student.nutc.edu.tw/var/file/20/1020/img/1989/143963160.jpg)分開拼石步道、細草帶、路緣、排水溝和聯鎖磚路面。穿堂中間保持通暢。
+- **走進廣場**　比對[校名和階梯](https://www.nutc.edu.tw/p/404-1000-130304.php)與[廣場座椅側拍](https://student.nutc.edu.tw/var/file/20/1020/img/1989/478491681.jpg)，補上地面雙列紅磚、放射狀接縫與[粉白杜鵑](index.html#entry-Azaleas)。俯拍可見空地中央的盆栽，故將遊戲內光電燈移至側邊。景觀燈位置、車格、擋塊和小徑的實際長寬仍待核對。
+
+沿線的「更新前」取自 6b7423d，「更新後」取自本機新版。所有對照均由相同機位拍攝，行人位置會隨時間改變。在桌面和 390 × 844 直向模擬中，檢查導覽圖片、滑桿與進入遊戲的連結，再測試 43 段道路和弘業樓前拼石步道的雙向通行。東側座椅與花帶往廣場內收，草坪邊框在步道前收尾。步道另取三條平行線，每 10 公分檢查一次角色的通行範圍。
 
 ## 這次可以核對到哪些細節
 
@@ -108,11 +185,11 @@
 
 [放學後的互動](index.html#phone)使用自製角色和動作。22 位散步同學及 3 位乘客都是虛構人物。校園手機顯示的時間對應遊戲時段。接送位置、時限和路線僅供遊戲使用。乘客會走到車門、抵達後離開，車內沒有乘坐動畫。雙人合照直接取自玩家當下的 3D 場景，不使用裝置相機。遊戲規則見[操作說明](README.md)。
 
-[校園活動](README.md)以現有場地設計。角色、社團故事、領取飲料、運動規則、站間接駁和點數兌換都是遊戲內容。店家沒有新增可進入的室內。球場的籃框、籃板與球碰撞位置依遊戲模型定義。網球場兩側的護網端點已縮至跑道內側，保留兩條比賽跑線，護網長度依遊戲需求調整。花園座椅沿用既有位置。教室板書僅存在玩家的本機瀏覽器。
+[校園活動](README.md)以現有場地設計。角色、社團故事、領取飲料、運動規則、公車模擬、外帶菜單和點數兌換都是遊戲內容。店家沒有新增可進入的室內。球場的籃框、籃板與球碰撞位置依遊戲模型定義。網球場兩側的護網端點已縮至跑道內側，保留兩條比賽跑線，護網長度依遊戲需求調整。花園座椅沿用既有位置。教室板書僅存在玩家的本機瀏覽器。
 
 這些互動由網頁遊戲執行。匯出的 GLB 有調整後的護網，但不包含角色動作、任務、玩家照片或板書。舊版的街景與校園對照圖保留原有機位及當時的畫面。
 
-## 三民路三段與育才街口
+## 三民路三段與育才街口（早期版本）
 
 六個相同視角的版本對照左邊是更新前的遊戲，右邊是這一版。各視角下方附公開參考資料。遊戲畫面由模型渲染，沒有把實景相片貼在場景背景。
 
@@ -121,15 +198,15 @@
 | 校門與路口 | 以[國土測繪中心圖資](https://maps.nlsc.gov.tw/S09SOA/pro/Wmts_ajax_main.jsp)上標有 2024 年的正射影像和電子地圖對照。近正門兩條行穿線中心在模型 X 約 −17.6、4.4 公尺，育才街口中線約 −10.2 公尺。兩側保留分隔島缺口。 | 這些是模型座標。車道寬、坡道、標線、號誌位置及顯示內容為推估，沒有模擬車流或號誌週期。 |
 | 育才街口轉角 | [聯成電腦三民分校](https://www.lccnet.com.tw/lccnet/course/location/8)列三民路三段 112 號 5 樓。[學務處商家照片第 2 頁](https://student.nutc.edu.tw/var/file/20/1020/img/2298/157789034.pdf#page=2)可見仁愛眼鏡。[12 樓交易紀錄](https://mygov.tw/opendata/city/%E8%87%BA%E4%B8%AD%E5%B8%82/%E5%8C%97%E5%8D%80/RPWNMLQJLHIGFBB97DA)用於估計上品大廈高度。鄰近的 New Balance 參照[校方實習單位資料](https://cscin.nutc.edu.tw/Job/UnitDetailView/4fb29f84-207e-4833-b49f-ef48e719c99f)。 | 建物以 12 層表現，實際頂層、樓高、轉角尺寸、窗數與不同店面分界未經測量。 |
 | 114 至 122 號一帶 | [晶碩光學門市資料](https://www.best-ophthalmology.com/item/12020/c085827.html)與[校方商家照片第 1 頁](https://student.nutc.edu.tw/var/file/20/1020/img/2298/157789034.pdf#page=1)用於安排晶碩、新育才門市和美術社。校方簡報將店名寫作「得輝美術」，招牌按[經濟部商業登記](https://findbiz.nat.gov.tw/fts/business/00036929/81700000000000130444)採用「得暉美術社」。[聯卡中心資料第 93 頁](https://www.nccc.com.tw/wps/wcm/connect/60b98118-01a3-4523-ade7-497763c60e75/%E5%B0%8F%E9%A1%8D%E6%94%AF%E4%BB%98%E5%B9%B3%E5%8F%B0%E9%80%9A%E8%B7%AF%E5%90%8D%E5%96%AE%E4%B8%8B%E8%BC%89%28%E6%88%AA%E8%87%B3115%E5%B9%B44%E6%9C%8830%E6%97%A5%29.pdf?CACHE=NONE&CVID=pTRY1oi&ContentCache=NONE&MOD=AJPERES#page=93)用來定位漢堡王。 | 顏色和招牌重繪，店家資料可能跨年度，不能確認目前仍營業或陳設相同。商店內沒有可進入的房間。 |
-| 候車亭及三民路 | 依[公車站街景照片第 21 頁](https://resource.iyp.tw/static.iyp.tw/40125/files/ddc5bd04-4a74-4c13-83d9-a2c6b09a9fa9.pdf#page=21)推估棚頂、站名、路線看板、鋪面和路面停靠區文字。校側與商家側各放一座候車亭。 | 兩座使用近似構造。公車外觀、位置、班次看板、機車和人行道樹列為場景示意，不供查詢實際班次。 |
+| 候車亭及三民路 | 依[公車站街景照片第 21 頁](https://resource.iyp.tw/static.iyp.tw/40125/files/ddc5bd04-4a74-4c13-83d9-a2c6b09a9fa9.pdf#page=21)推估棚頂、站名、路線看板、鋪面和路面停靠區文字。新版校側有棚，商家側為直立站牌。 | 公車外觀、位置、班次看板、機車和人行道樹列為場景示意，不供查詢實際班次。 |
 
-三民路對街共用 37 段立面表現約 408 公尺的街廓。區段按美術模型切分，與店家或門牌數無關。未確認店名的多數位置只做遮陽棚、無字招牌、鐵門和櫥窗。可進入育才街口，深處的街道是背景。其餘環校道路仍有示意街廓。這一版沒有對全區進行逐棟攝影測量。
+三民路對街共用 37 段立面表現約 408 公尺的街廓。區段按美術模型切分，與店家或門牌數無關。未確認店名的多數位置只做遮陽棚、無字招牌、鐵門和櫥窗。當時只可進入育才街口，現已延長至一中街口。其餘環校道路仍有示意街廓。這一版沒有對全區進行逐棟攝影測量。
 
 [市府工程紀錄](https://assess-public.taichung.gov.tw/ImportantWork/Detail/113DF00169)列三民路三段太平路至五權路改善工程在 2025 年 10 月 27 日開工，預計 2027 年 1 月 31 日完工。[工程說明](https://www.taichung.gov.tw/3144088/post)涵蓋人行道及道路設施。街景依可辨認的工程前照片及圖資建模，沒有還原施工圍籬、臨時站位或完工後樣貌。
 
 ## 三民路正門至花園廣場
 
-[本次從三民路到昌明樓的對照](NUTC-EntryWalk.html)包含 11 組遊戲截圖。另保留較早版本的六組對照。點選畫面下方的來源連結可另看公開照片。以下以站在三民路正門、面朝校內的方向區分左右。
+[本次從三民路到昌明樓的對照](NUTC-EntryWalk.html)包含 15 組遊戲截圖。點選畫面下方的來源連結可另看公開照片。以下以站在三民路正門、面朝校內的方向區分左右。
 
 - **左側**。從圓形鋪面再往前到橫向步道，轉頭看資訊館、行政大樓與中科大樓。依[學務處市集合照](https://student.nutc.edu.tw/var/file/20/1020/img/1989/874056159.jpg)調整行政大樓左側窄窗和辦公窗、中央窗框、右側牆面、直排金字和窄窗。依[資訊館照片](https://commons.wikimedia.org/wiki/File:NTCUST_Zi_Xun_Building.JPG)調整圓角外牆、兩道直窗、深色玻璃及入口。中科大樓補上暖色窗下牆與窗楣。遮擋處的門框、冷氣、遮簷、屋頂和設備均為推估。
 - **右側**。參照[弘業樓正面](https://commons.wikimedia.org/wiki/File:NTCUST_Hong_Ye_Building.JPG)重新排列二樓拱窗和中央石拱，保留一樓穿堂。依[學務處市集沿路照片](https://student.nutc.edu.tw/var/file/20/1020/img/1989/143963160.jpg)與[廣場俯拍](https://popworld.cc/guide/1349/webView)安排樹蔭、排水溝、草帶、花台和兩側橫向步道。拱窗、樹幹間距和花台深度按透視比例估算。照片中的活動布置沒有做成固定設施。
@@ -213,7 +290,7 @@
 
 ### 走測範圍
 
-實際操作檢查 13 處建築入口、90 個快速到達點、室內搜尋、樓層切換、巡禮與環校計時賽。另以碰撞格網檢查正門通往各棟一樓的連通性、各樓起點通往已建門洞的路徑，再將角色放在每個門洞前，用遊戲的步行模擬確認可進門。驗證涵蓋遊戲中的 90 個樓層選項與 982 個登錄空間（含 133 間普通教室）。這些檢查驗證遊戲通行，不代表室內尺寸、法定動線或場地現況已經實地核對。
+實際操作檢查 13 處建築入口、131 個快速到達點、室內搜尋、樓層切換、巡禮與環校計時賽。另以碰撞格網檢查正門通往各棟一樓的連通性、各樓起點通往已建門洞的路徑，再將角色放在每個門洞前，用遊戲的步行模擬確認可進門。驗證涵蓋遊戲中的 90 個樓層選項與 982 個登錄空間（含 133 間普通教室）。這些檢查驗證遊戲通行，不代表室內尺寸、法定動線或場地現況已經實地核對。
 
 ## 可從公開資料核對的部分
 

@@ -1,5 +1,6 @@
+import { platforms, roadMin, roadMax, extraCrossings } from './transitPlan.js';
 import { lanes, laneAt } from './lanes.js';
-import { crossings, frontage, medians, stops, yucaiX } from './streetPlan.js';
+import { crossings, frontage, medians, yucaiX, yizhongZ, laneSides } from './streetPlan.js';
 import {
   libraryPlan,
   passageX,
@@ -43,8 +44,27 @@ function nearby(blocks, x, z, r) {
   }
   return idx.cells.get(Math.floor(x / 8) + 1024 * Math.floor(z / 8)) ?? empty;
 }
+// The camera can cross several 8 m cells. Sample every 2 m or less so that each
+// point of the segment, plus its 20 cm margin, fits in a sample's 1.2 m halo.
+export function cameraWalls(blocks, x, z, dx, dz, found) {
+  if (blocks.length < 96) return blocks;
+  const pieces = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 2));
+  found.clear();
+  let last;
+  for (let i = 0; i < pieces; i++) {
+    const k = (i + 0.5) / pieces;
+    const cell = nearby(blocks, x + k * dx, z + k * dz, 1.2);
+    if (cell !== last) for (const b of cell) found.add(b);
+    last = cell;
+  }
+  return found;
+}
+
 export function hit(blocks, x, z, r, y = 0) {
   if (x - r < limits[0] || x + r > limits[1] || z - r < limits[2] || z + r > limits[3]) return true;
+  if ((x - r < -199 || x + r > 228) && (z - r < -0.5 || z + r > 34.41)) return true;
+  // Only the Yucai strip extends beyond the Sanmin row of shops.
+  if (z + r > 43.5 && Math.abs(x - yucaiX) + r > (z > 123 ? 11.7 : 5.95)) return true;
   for (const b of nearby(blocks, x, z, r)) {
     if (y > b.h || x + r < b.left || x - r > b.right || z + r < b.back || z - r > b.front) continue;
     if (
@@ -55,7 +75,13 @@ export function hit(blocks, x, z, r, y = 0) {
   return false;
 }
 // Inflated cells keep the navigation line away from the facades and tree beds.
+// Free exploration doesn't need to allocate or rasterize the route grid.
 export function navigator(blocks, parkedCar) {
+  let routes;
+  const get = () => (routes ??= buildRoutes(blocks, parkedCar));
+  return { path: (a, b) => get().path(a, b), snap: (p) => get().snap(p) };
+}
+function buildRoutes(blocks, parkedCar) {
   const w = Math.ceil((limits[1] - limits[0]) / 2) + 1,
     h = Math.ceil((limits[3] - limits[2]) / 2) + 1,
     total = w * h,
@@ -160,8 +186,14 @@ export function navigator(blocks, parkedCar) {
   return { path, snap: (p) => pos(closest(p)) };
 }
 export function locationAt(p) {
-  for (const [x, z] of stops)
-    if (Math.abs(x - p.x) < 7.2 && Math.abs(z - p.z) < 2.38) return ['國立臺中科技大學站', 'BUS STOP'];
+  for (const { x, z, name } of platforms)
+    if (Math.abs(x - p.x) < 8 && Math.abs(z - p.z) < 2.65) return [name + '站', 'BUS STOP'];
+  if (p.deck) return ['三民路人行天橋', 'FOOTBRIDGE'];
+  if (p.x > 196 && p.z > 0) return ['中友百貨街區', 'CHUNGYO'];
+  if (p.x < -475) return ['臺中公園周邊', 'TAICHUNG PARK'];
+  if (p.z >= 122.5) return ['育才街・一中街口', 'YIZHONG ST.'];
+  if (p.z > 97 && p.z < 104) return ['育才街 6 巷口', 'YUCAI LN. 6'];
+  if (p.z > 43.5) return ['育才街', 'YUCAI ST.'];
   if (p.z > 27 && p.x > -16.13 && p.x < -4.18) return ['育才街口', 'YUCAI STREET'];
   if (p.z > 27) return ['三民路騎樓', 'SANMIN ARCADE'];
   if (p.z > 3 && p.z < 7.6 && p.x > -82 && p.x < -60) return ['國立臺中科技大學站', 'BUS STOP'];
@@ -190,14 +222,17 @@ export function locationAt(p) {
   return [chosen, 'SANMIN CAMPUS'];
 }
 export function maps(mini, big) {
+  let frame = bounds;
+  const full = { x: (roadMin + roadMax) / 2, z: -65, w: roadMax - roadMin + 24, d: 434 };
   function draw(canvas, s, large) {
     const c = canvas.getContext('2d'),
       W = canvas.width,
       H = canvas.height;
     const { p, car, driving, camYaw, goal, custom, index, path, race } = s;
     const indoor = !large && s.level !== 1;
-    const mid = large ? { x: bounds.x, z: bounds.z } : p,
-      scale = large ? W / (bounds.w + 4) : W / (indoor ? 47 : driving ? 114 : 78),
+    if (large) frame = [p, goal].some((q) => q && (q.x < -196 || q.x > 195)) ? full : bounds;
+    const mid = large ? frame : p,
+      scale = large ? Math.min(W / (frame.w + 4), H / (frame.d + 8)) : W / (indoor ? 47 : driving ? 114 : 78),
       angle = large ? 0 : camYaw;
     const screen = ({ x, z }) => {
       const a = x - mid.x,
@@ -238,7 +273,7 @@ export function maps(mini, big) {
     c.rotate(angle);
     c.scale(scale, scale);
     c.translate(-mid.x, -mid.z);
-    rect(0, -80, 810, 550, '#192738');
+    rect(0, -80, 2050, 1510, '#192738');
     rect(31, -125, 298, 252, '#374856');
     rect(-1, -45, 69, 80, '#456650');
     rect(-62, -161, 54, 150, '#344352');
@@ -265,11 +300,28 @@ export function maps(mini, big) {
       rect(i, 73, 18, 12, '#2d3d50');
     }
     rect(0, 31, 414, 6.37, '#a89a82');
-    rect(-10.16, 38, 11.95, 22, '#879297');
+    rect(yucaiX, 78.25, 11.95, 102.5, '#879297');
+    rect(yucaiX, yizhongZ, 73, 13.18, '#879297');
+    for (const [s, a, b] of laneSides) rect(yucaiX + s * 11.48, (a + b) / 2, 12, b - a - 0.13, '#36475b');
+    for (let z = 36; z < 120; z += 6) rect(yucaiX, z, 0.218, 3, '#f9ce58');
+    for (let j = -3; j <= 3; j++) rect(yucaiX + j * 1.39, 121.3, 0.651, 2.94, '#f1f0e7');
+    for (const x of crossings.slice(1, 3)) rect(x, 17, 4.13, 20.42, '#3a947c');
     for (const [a, b] of frontage) rect((a + b) / 2, 42, b - a - 0.28, 15, '#36475b');
     for (const [a, b] of medians) rect((a + b) / 2, 17, b - a, 0.85, '#4d5b5c');
     for (const x of crossings) for (let i = 0; i < 9; i++) rect(x, 7.8 + i * 2.262, 4.19, 1.084, '#cfcfc2');
-    rect(49.39, 8.59, 10.94, 2.445, '#29665c');
+    for (const [a, b] of [
+      [roadMin, -197],
+      [196, roadMax],
+    ]) {
+      rect((a + b) / 2, 17, b - a, 32, '#a89a82');
+      rect((a + b) / 2, 17, b - a, 21, '#879297');
+      rect((a + b) / 2, 17, b - a, 0.85, '#475665');
+    }
+    rect(264, -13, 134, 29, '#634751');
+    rect(-569, 48, 183, 31, '#466f50');
+    rect(-107.6, 17, 2.41, 26.5, '#3167a4');
+    for (const x of extraCrossings) rect(x, 17, 4.19, 20.41, '#d3e9da');
+    for (const { x, z } of platforms) rect(x, z, 6.4, 2.016, '#197974');
     for (const z of [-27.5, -61.5, -72]) rect(-2, z, 77, 5, '#aaa398');
     for (const x of [-32, 0, 32]) rect(x, -47, 8.3, 94, '#969b93');
     for (const s of [-1, 1]) {
@@ -408,7 +460,21 @@ export function maps(mini, big) {
       c.stroke();
     }
     c.restore();
-    if (large) {
+    if (!indoor)
+      for (const stop of platforms) {
+        const [x, y] = screen(stop);
+        disk(x, y, large ? 12 : 14, '#096453', '#acffdb');
+        text('6', x, y + 1, large ? 16 : 18);
+      }
+    if (large && frame === full) {
+      for (const [label, x, z] of [
+        ['中友百貨', 275, -22],
+        ['臺中公園', -535, 60],
+        ['臺中科大', -59, -28],
+        ['育才街', -12, 76],
+      ])
+        text(label, ...screen({ x, z }), 21);
+    } else if (large) {
       for (const [n, x, z, w, d] of buildings) {
         if (n.includes('翼')) continue;
         const [a, b] = screen({ x, z });
@@ -418,6 +484,9 @@ export function maps(mini, big) {
       for (const [n, x, z] of [
         ['三民路三段', -75, 17],
         ['育才街口', yucaiX, 37],
+        ['育才街', yucaiX, 76],
+        ['育才街 6 巷', yucaiX + 21.8, 100.7],
+        ['一中街', yucaiX, 129.7],
         ['中華路二段', 64, -261],
         ['網球場', 97.5, -96],
         ['花園廣場', -7, -46],
@@ -522,8 +591,8 @@ export function maps(mini, big) {
     mini: (s) => draw(mini, s, false),
     big: (s) => draw(big, s, true),
     coords: (u, v) => ({
-      x: (u - 0.5) * (bounds.w + 4) + bounds.x,
-      z: ((v - 0.5) * (bounds.w + 4) * big.height) / big.width + bounds.z,
+      x: (u - 0.5) * Math.max(frame.w + 4, ((frame.d + 8) * big.width) / big.height) + frame.x,
+      z: (v - 0.5) * Math.max(frame.d + 8, ((frame.w + 4) * big.height) / big.width) + frame.z,
     }),
   };
 }
