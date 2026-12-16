@@ -14,9 +14,13 @@ import {
   withSeed,
   label,
   clamp,
+  canvas,
+  ball,
 } from './kit.js';
 import { person } from './actors.js';
 import { mould } from './coachBody.js';
+import { rearDoor, rearRows, floorRise } from './busLayout.js';
+export { rearDoor, rearRows, floorRise };
 
 const plastic = 0x2d3339,
   metal = 0xbcc3bf,
@@ -25,20 +29,23 @@ const plastic = 0x2d3339,
 const fabric = [0xc9cdd0, 0xdd633c].map(
   (color) => new T.MeshPhongMaterial({ color, specular: 0x474e53, shininess: 18 })
 );
-export const rows = [-2.07, -1.28, -0.49, 0.3, 1.1, 1.9, 2.69, 3.59, 4.49];
+export const rows = [-2.07, -1.28, -0.49, 0.3, 1.1, ...rearRows];
+// Curb side (1) is clear between the front seats and the middle door; the street side (2)
+// keeps the wheelchair bay opposite the front seats.
+const fits = (x, side) => (side === 1 ? x < 0 || x > rearDoor + 0.8 : x < -1.8 || x > 0);
 const crew = [
   [-4.314, 0.644, 2, 0x7cb4dc, 'drive'],
   [-1.28, -0.841, 1, 0xe7d7c2, 'phone'],
-  [2.69, 0.934, 3, 0x43596d, 'read'],
+  [3.13, 0.934, 3, 0x43596d, 'read'],
   [-2.07, 0.844, 2, 0xc56c4b, 'look'],
-  [1.9, 0.957, 0, 0x207d80, 'phone'],
-  [4.49, -0.937, 2, 0x855682, 'rest'],
+  [1.1, 0.957, 0, 0x207d80, 'phone'],
+  [4.61, -0.937, 2, 0x855682, 'rest'],
 ];
 export function availableSeats() {
   const seats = [];
   for (const x of rows)
     for (const side of [1, 2]) {
-      if ((side === 1 && x > 0.4 && x < 3) || (side === 2 && x > -1.8 && x < 0)) continue;
+      if (!fits(x, side)) continue;
       if (crew.some(([u, z]) => u === x && (z < 0 ? 1 : 2) === side)) continue;
       seats.push({ x, side, z: (side === 1 ? -1 : 1) * (x < 0 ? 0.84 : 0.91) });
     }
@@ -50,7 +57,7 @@ function armrest(g, x, y, z) {
 }
 function chair(g, x, z, s) {
   const priority = x < -1,
-    y = 1.02 + (x > 3 ? 0.214 : 0);
+    y = 1.02 + floorRise(x);
   const w = priority ? 0.451 : 0.381;
   const c = fabric[priority ? 1 : 0];
   const back = group(g, x + 0.196, y + 0.305, z);
@@ -88,8 +95,8 @@ function chair(g, x, z, s) {
 export function seating(b) {
   for (const s of [-1, 1])
     for (const x of rows) {
-      if ((s < 0 && x > 0.4 && x < 3) || (s > 0 && x > -1.8 && x < 0)) continue;
-      const raised = x > 3 ? 0.216 : 0;
+      if (!fits(x, s < 0 ? 1 : 2)) continue;
+      const raised = floorRise(x);
       if (x < 0) chair(b, x, s * 0.85, s);
       else {
         chair(b, x, s * 0.56, s);
@@ -130,8 +137,8 @@ export function seating(b) {
   box(b, -5.23, 0.541, -0.328, 0.906, 0.004, 1.573, 0xad805c);
   // Doorway dividers and tubular rails. No rail crosses an opening.
   for (const [x, s] of [
-    [1.21, -1],
-    [2.776, -1],
+    [rearDoor - 0.94, -1],
+    [rearDoor + 0.75, -1],
     [-2.526, 1],
     [-2.526, -1],
   ]) {
@@ -194,13 +201,116 @@ export function seating(b) {
   const wheel = group(cab);
   mesh(wheel, new T.TorusGeometry(0.201, 0.016, 10, 36), black, 0, 0, 0).rotation.x = PI / 2;
   cyl(wheel, 0, 0, 0, 0.082, 0.076, 0.043, black, 16);
-  for (const a of [0, PI / 2, PI * 1.5])
-    beam(wheel, V(0, 0, 0), V(0.195 * Math.cos(a), 0, 0.195 * Math.sin(a)), 0.018, black);
+  // Four-spoke wheel with a round badge on the airbag cover.
+  for (const a of [0.12, PI - 0.12, PI * 1.36, PI * 1.64])
+    beam(wheel, V(0, 0, 0), V(0.195 * Math.cos(a), 0, 0.195 * Math.sin(a)), 0.02, black);
+  mould(wheel, 0, 0.026, 0, 0.17, 0.02, 0.13, 0.008, 0x1a1d21, 2);
+  cyl(wheel, 0, 0.038, 0, 0.026, 0.026, 0.006, 0x9aa3a8, 16);
+  cockpit(b);
   // Keep the steering wheel pivot independent of the merged cabin.
   b.remove(cab);
   b.parent.add(cab);
   bake(wheel);
   return wheel;
+}
+// Driver's workplace: a curved binnacle with three displays (camera mirror, digital cluster
+// and touch controls), the yellow dispatch terminal on the right console, three round
+// buttons below it and the door joystick by the side window.
+const binnacle = canvas(960, 200, (c, w, h) => {
+  c.fillStyle = '#07090c';
+  c.fillRect(0, 0, w, h);
+  const screen = (x, sw, fill) => {
+    c.fillStyle = fill;
+    c.beginPath();
+    c.roundRect(x, 22, sw, 156, 10);
+    c.fill();
+  };
+  // Left: camera monitor showing the kerb side.
+  screen(20, 250, '#3c4b57');
+  c.fillStyle = '#7f909a';
+  c.fillRect(20, 120, 250, 58);
+  c.fillStyle = '#c9d3d8';
+  c.fillRect(150, 70, 70, 108);
+  c.strokeStyle = '#ffd34a';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(70, 178);
+  c.lineTo(140, 112);
+  c.stroke();
+  // Centre: speed and charge dials.
+  screen(300, 330, '#0d1621');
+  c.strokeStyle = '#2f9ed6';
+  c.lineWidth = 6;
+  for (const [x, r] of [
+    [400, 62],
+    [540, 50],
+  ]) {
+    c.beginPath();
+    c.arc(x, 104, r, PI * 0.75, PI * 2.25);
+    c.stroke();
+  }
+  c.fillStyle = '#e8f3ff';
+  c.textAlign = 'center';
+  c.font = 'bold 46px Arial';
+  c.fillText('0', 400, 118);
+  c.font = '18px Arial';
+  c.fillText('km/h', 400, 146);
+  c.fillStyle = '#62e08c';
+  c.font = 'bold 28px Arial';
+  c.fillText('86%', 540, 114);
+  c.fillStyle = '#62e08c';
+  c.fillText('READY', 470, 176);
+  // Right: touch panel with a grid of controls.
+  screen(660, 280, '#141c24');
+  c.strokeStyle = '#8fa6b6';
+  c.lineWidth = 2;
+  for (let i = 0; i < 6; i++)
+    for (let j = 0; j < 3; j++) {
+      c.beginPath();
+      c.roundRect(680 + i * 43, 40 + j * 44, 32, 32, 6);
+      c.stroke();
+    }
+});
+const terminal = canvas(256, 160, (c, w, h) => {
+  c.fillStyle = '#0b1420';
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = '#ffd400';
+  c.font = 'bold 54px Arial';
+  c.fillText('0', 18, 66);
+  c.font = 'bold 20px Arial';
+  c.fillText('6 路  往返', 70, 34);
+  c.fillStyle = '#8fe3ff';
+  c.fillText('00:00:00', 70, 64);
+  c.fillStyle = '#ffffff';
+  c.font = '18px Arial';
+  c.fillText('EAL  DISPATCH', 18, 104);
+  c.fillStyle = '#41d36b';
+  c.fillRect(18, 120, 98, 26);
+  c.fillStyle = '#e2533d';
+  c.fillRect(136, 120, 98, 26);
+});
+function cockpit(b) {
+  const shell = 0x15181c;
+  // Curved display hood across the dash, tilted back toward the driver.
+  mould(b, -5.075, 1.585, 0.62, 0.12, 0.26, 1.06, 0.035, shell, 2).rotation.z = 0.25;
+  const glass = panel(b, -5.012, 1.6, 0.62, 0.98, 0.205, new T.MeshBasicMaterial({ map: binnacle }), PI / 2);
+  glass.rotation.order = 'YXZ';
+  glass.rotation.x = -0.25;
+  // Right console: light grey shelf, yellow terminal on a stalk and three buttons.
+  mould(b, -4.6, 1.33, 0.13, 0.62, 0.06, 0.32, 0.028, 0xd5d8da, 2);
+  cyl(b, -4.72, 1.42, 0.08, 0.014, 0.014, 0.16, shell);
+  const unit = group(b, -4.72, 1.55, 0.08, 0.75);
+  unit.rotation.order = 'YXZ';
+  unit.rotation.x = -0.3;
+  mould(unit, 0, 0, 0, 0.21, 0.15, 0.045, 0.018, 0xf2c419, 2);
+  panel(unit, 0, 0.008, 0.0235, 0.162, 0.1, new T.MeshBasicMaterial({ map: terminal }));
+  for (let i = 0; i < 3; i++)
+    cyl(b, -4.47 + i * 0.08, 1.365, 0.22, 0.016, 0.016, 0.012, 0xdfe3e6, 14).rotation.x = PI / 2;
+  mould(b, -4.39, 1.365, 0.212, 0.27, 0.07, 0.012, 0.01, shell);
+  // Left: door and kneel joystick on a pod beside the window.
+  mould(b, -4.62, 1.17, 1.06, 0.3, 0.08, 0.18, 0.03, 0xd5d8da, 2);
+  cyl(b, -4.62, 1.25, 1.06, 0.009, 0.012, 0.1, shell);
+  ball(b, -4.62, 1.31, 1.06, 0.032, 0.04, 0.032, shell, 10);
 }
 // Match each palm to a point on the turning rim, even when the driver's torso moves.
 function followWheel(chest, limbs, wheel) {
@@ -245,7 +355,7 @@ function occupant(parent, [x, z, i, coat, action], idx, wheel) {
   root.rotation.y = PI / 2;
   const scale = driver ? 0.987 : clamp(root.scale.y, 0.93, 0.999);
   root.scale.set(scale * 0.94, scale, scale);
-  root.position.set(x, (driver ? 1.084 : 1.122) + (x > 3 ? 0.217 : 0) - 0.895 * scale, z);
+  root.position.set(x, (driver ? 1.084 : 1.122) + floorRise(x) - 0.895 * scale, z);
   rig.rotation.set(0, 0, 0);
   rig.position.set(0, 0, 0);
   const handheld = action === 'phone' || action === 'read';

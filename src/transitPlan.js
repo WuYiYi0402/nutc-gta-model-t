@@ -1,5 +1,11 @@
 // 6 路沿三民路的三站節選。站位為站前街廓的遊戲座標，非 GPS 或即時班表。
 export const stationNames = ['臺中公園（三民路）', '國立臺中科技大學', '中友百貨'];
+// English names as read by the on-board announcer and shown on the cabin sign.
+export const stationEnglish = [
+  'Taichung Park',
+  'National Taichung University of Science and Technology',
+  'Chungyo Department Store',
+];
 export const directions = { 1: '忠義里', '-1': '干城站' };
 export const platforms = [
   [-548, -65.9, 254],

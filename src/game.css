@@ -2232,7 +2232,7 @@ footer {
 #busInfo{padding:8px 14px;font-size:15px;font-variant-numeric:tabular-nums;font-weight:600}
 #busAction{color:#191c22;background:#ffcf44;padding:14px 22px;border-radius:11px;min-height:49px;font-size:16px;}
 #busAction:disabled{background:var(--mint);color:#0c3a34}
-@media (hover:hover) and (min-width:760px) {#busAction:not(:disabled):before{content:"Q";border:1px solid #735717;padding:1px 5px;margin-right:9px;border-radius:4px;font:700 12px Arial}}
+@media (hover:hover) and (min-width:760px) {#busAction:not(:disabled):before{content:attr(data-key);border:1px solid #735717;padding:1px 5px;margin-right:9px;border-radius:4px;font:700 12px Arial}}
 @media(max-width:845px) {
  #busBoard{left:12px;top:max(10px, env(safe-area-inset-top));width:min(345px,calc(100% - 24px));padding:11px 14px 12px}
  #busTools{right:12px;gap:5px;top:max(10px, env(safe-area-inset-top))}
@@ -2273,8 +2273,9 @@ footer {
 }
 #busPad{display:none}
 @media (hover:hover) and (min-width:760px){
- #busSeat::before,#busTurn::before{border:1px solid #99b7c6;border-radius:4px;padding:1px 4px;margin-right:6px;font:bold 11px Arial}
+ #busSeat::before,#busTurn::before,#busChair::before{border:1px solid #99b7c6;border-radius:4px;padding:1px 4px;margin-right:6px;font:bold 11px Arial}
  #busSeat::before{content:'E'}
+ #busChair::before{content:'V'}
  #busTurn::before{content:'R'}
 }
 @media(pointer:coarse),(max-width:759px){
@@ -2488,3 +2489,6 @@ body:not(:has(#boot)) #keys > div { animation: settle 7s both; }
   #vehicleAction { left:var(--pad); bottom:calc(var(--pad) + 136px); min-height:46px; padding:10px 13px; }
   #vehicleAction kbd { display:none; }
 }
+
+#busChair{color:#e9f5ff}
+#busChair:disabled{background:#1d5bd8;color:#fff;opacity:1}

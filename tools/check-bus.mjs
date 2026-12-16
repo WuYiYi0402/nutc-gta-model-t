@@ -115,8 +115,8 @@ try {
     const leave = async (dir, index) => {
       const at = platform(dir, index);
       await action(); // turn to the aisle without changing passenger location
-      const rear = await move(2.078);
-      assert(rear[1] >= 1.696 && rear[1] < 2.505, JSON.stringify(rear));
+      const rear = await move(1.293);
+      assert(rear[1] >= 0.911 && rear[1] < 1.72, JSON.stringify(rear));
       await action();
       await advance('leave', 3);
       if (await p.locator('#busAction').isVisible()) await action();

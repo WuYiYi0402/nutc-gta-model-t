@@ -20,6 +20,8 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { reflection } from './actors.js';
 import { exteriorAds } from './busAds.js';
+import { rearLed } from './busLed.js';
+import { rearDoor } from './busLayout.js';
 
 const curves = new Map();
 export function mould(g, x, y, z, w, h, d, r, m, segments = 1) {
@@ -56,7 +58,9 @@ const pane = new T.MeshPhongMaterial({
 });
 const insidePane = mat(0x608897, { transparent: true, opacity: 0.088, depthWrite: false, side: T.BackSide });
 const lights = mat(0xf1fbff, { emissive: 0xebf6ff, emissiveIntensity: 0.89 });
-const busNo = ['NUT-0606', 'NUT-0608'];
+// Taichung Bus FOXTRON Model T (first generation) plates. Electric buses carry green plates.
+export const busNo = ['EAL-0395', 'EAL-0398'];
+export const plateOf = (dir) => busNo[dir > 0 ? 0 : 1];
 function decal(g, x, y, z, w, h, str, color, rotation = 0, bg = null, scale = 0.74) {
   return panel(g, x, y, z, w, h, label(str, bg, color, w / h, { width: 320, scale }), rotation);
 }
@@ -105,7 +109,7 @@ function livery(s) {
       c.fillRect(x - 0.596, 0.3, 1.192, 0.263);
       c.globalCompositeOperation = 'source-over';
     }
-    if (s < 0) for (const x of [-4.515, 2.085]) c.clearRect(x - 0.646, 0.3, 1.292, 1.2);
+    if (s < 0) for (const x of [-4.515, rearDoor]) c.clearRect(x - 0.646, 0.3, 1.292, 1.2);
   });
   return new T.MeshPhongMaterial({
     color: 0xffffff,
@@ -210,7 +214,7 @@ const badge = new T.MeshBasicMaterial({
     }
   }),
 });
-function ends(b, dir, led, turn, brake) {
+function ends(b, dir, led, turn, brake, rear) {
   const edge = 0x444952;
   windscreen(b);
   for (const e of [-1, 1]) {
@@ -234,7 +238,12 @@ function ends(b, dir, led, turn, brake) {
       }
       box(b, e * 5.969, 0.639, s * 1.057, 0.002, 0.063, 0.078, turn[s > 0 ? 1 : 0]);
     }
-    panel(b, e * 5.949, 2.824, 0, 1.952, 0.352, led, rot);
+    // Front: full-width route sign. Rear: the short LED strip above the Power Taichung logo.
+    if (front) panel(b, e * 5.949, 2.824, 0, 1.952, 0.352, led, rot);
+    else {
+      box(b, e * 5.94, 2.84, 0.08, 0.012, 0.29, 1.62, 0x07090b);
+      panel(b, e * 5.948, 2.84, 0.08, 1.56, 0.244, rear.material, rot);
+    }
     box(b, e * 5.951, 0.416, 0, 0.02, 0.196, 0.499, 0x111419);
     decal(b, e * 5.964, 0.416, 0, 0.462, 0.165, busNo[dir > 0 ? 0 : 1], '#f5ffff', rot, '#177659', 0.75);
   }
@@ -302,6 +311,7 @@ function wheels(root) {
 export function coachBody(root, body, b, dir, turn, brake) {
   root.name = 'FOXTRON Model T';
   const led = destination(dir);
+  const rear = rearLed(led);
   box(b, 0, 0.404, 0, 11.529, 0.183, 2.274, 0x292e33);
   box(b, 0, 0.508, 0, 11.451, 0.056, 2.32, 0xc8cacc);
   mould(b, 0, 2.873, 0, 11.587, 0.26, 2.404, 0.103, 0xe1e5e9, 2);
@@ -334,10 +344,10 @@ export function coachBody(root, body, b, dir, turn, brake) {
             [-5.728, -5.156],
             [-3.875, -2.44],
             [-2.44, -1.04],
-            [-1.04, 0.34],
-            [0.34, 1.444],
-            [2.727, 4.13],
-            [4.13, 5.728],
+            [-1.04, rearDoor - 0.641],
+            [rearDoor + 0.642, 3.5],
+            [3.5, 4.6],
+            [4.6, 5.728],
           ]
         : [
             [-5.728, -3.875],
@@ -385,34 +395,36 @@ export function coachBody(root, body, b, dir, turn, brake) {
     for (let i = 0; i < 6; i++) box(b, 5.222 + i * 0.032, 0.716, s * 1.24, 0.009, 0.307, 0.008, 0x737881);
     for (const x of axles) box(b, x, 1.172, s * 1.223, 1.233, 0.078, 0.025, gasket);
   }
-  ends(b, dir, led, turn, brake);
+  ends(b, dir, led, turn, brake, rear);
   exteriorAds(b);
+  // Inward-swinging twin leaves. Each hangs from a post at the outer edge of the opening
+  // and folds back into the vestibule, clear of the validator.
   const leaves = [];
-  for (const x of [-4.515, 2.085])
+  for (const x of [-4.515, rearDoor])
     for (const s of [-1, 1]) {
-      const leaf = group(body, x + s * 0.317, 0, -1.224);
+      const hinge = group(body, x + s * 0.601, 0, -1.19);
+      const leaf = group(hinge, -s * 0.284, 0, 0);
+      box(body, x + s * 0.618, 1.565, -1.2, 0.04, 2.3, 0.07, gasket);
       // Open glazing apertures are framed separately from the hinge and threshold.
       for (const a of [-1, 1]) {
-        box(leaf, a * 0.284, 1.565, 0, 0.067, 2.304, 0.08, gasket);
-        box(leaf, a * 0.271, 1.565, -0.044, 0.029, 2.275, 0.014, smoked);
-        box(leaf, 0, 1.565 + a * 1.071, 0, 0.611, 0.164, 0.079, smoked);
+        box(leaf, a * 0.268, 1.565, 0, 0.045, 2.304, 0.07, gasket);
+        box(leaf, a * 0.262, 1.565, -0.038, 0.025, 2.275, 0.012, smoked);
+        box(leaf, 0, 1.565 + a * 1.071, 0, 0.58, 0.164, 0.07, smoked);
       }
-      glass(leaf, 0, 1.599, -0.018, 0.54, 2.008, PI);
-      box(leaf, 0, 1.577, 0, 0.568, 0.046, 0.074, smoked);
-      box(leaf, 0, 1.549, 0.071, 0.541, 0.035, 0.044, 0xb0b4b5);
-      box(leaf, 0, 0.496, 0.014, 0.601, 0.094, 0.074, gasket);
-      decal(leaf, 0, 1.712, -0.047, 0.41, 0.096, x < 0 ? '前門上車' : '後門下車', '#ffffff', PI, '#1c4675');
-      for (let j = -2; j <= 2; j++) box(leaf, j * 0.105, 0.677, 0.006, 0.017, 0.18, 0.029, 0x6b7578);
+      glass(leaf, 0, 1.599, -0.018, 0.51, 2.008, PI);
+      box(leaf, 0, 1.577, 0, 0.54, 0.046, 0.064, smoked);
+      box(leaf, 0, 1.549, 0.06, 0.5, 0.035, 0.04, 0xb0b4b5);
+      box(leaf, 0, 0.496, 0.012, 0.57, 0.094, 0.064, gasket);
+      decal(leaf, 0, 1.712, -0.042, 0.41, 0.096, x < 0 ? '前門上車' : '後門下車', '#ffffff', PI, '#1c4675');
+      for (let j = -2; j <= 2; j++) box(leaf, j * 0.1, 0.677, 0.006, 0.017, 0.18, 0.029, 0x6b7578);
       bake(leaf);
-      leaves.push([leaf, leaf.position.x, s]);
+      leaves.push([hinge, s]);
     }
   const spin = wheels(root);
   return (v) => {
     spin(v);
+    rear.update(v);
     const k = v.doors * v.doors * (3 - 2 * v.doors);
-    for (const [leaf, rest, s] of leaves) {
-      leaf.position.z = -1.224 - 0.116 * clamp(k * 4, 0, 1);
-      leaf.position.x = rest + s * clamp((k - 0.12) / 0.88, 0, 1) * 0.61;
-    }
+    for (const [hinge, s] of leaves) hinge.rotation.y = s * 1.4 * k;
   };
 }

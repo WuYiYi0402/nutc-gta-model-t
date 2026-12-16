@@ -4,9 +4,10 @@ import { clamp, PI } from './kit.js';
 import { readers } from './busCabin.js';
 export const seatNames = ['走道', '右窗', '左窗'];
 import { availableSeats } from './coachSeats.js';
+import { rearDoor, floorRise } from './busLayout.js';
 export const freeSeats = availableSeats();
 export const inFront = (q) => q.x <= -4.04 && q.z >= -1.08;
-export const inBack = (q) => q.x >= 1.696 && q.x <= 2.503;
+export const inBack = (q) => q.x >= rearDoor - 0.389 && q.x <= rearDoor + 0.418;
 export const arrived = (q) => q.stage === 'arrived' || q.stage === 'through';
 const walking = (q) => q.stage !== 'wait' && q.stage !== 'miss';
 export function closestSeat(q) {
@@ -48,7 +49,7 @@ export function faceDoor(q) {
   if (q.stage === 'ready') q.look = 1.79;
   else if (q.stage === 'board') q.look = 3.42;
   else if (inBack(q)) q.look = -PI / 2;
-  else q.look = q.x < 2.085 ? PI : 0;
+  else q.look = q.x < rearDoor ? PI : 0;
 }
 export function scan(q) {
   const index = Number(arrived(q));
@@ -118,8 +119,8 @@ export function walkCabin(q, dt, api, occupied) {
       dz = (f * s - r * c) * speed;
     // A deliberate turn-to-door command does not move the feet. Stop at the sill
     // on the next forward press, until the player releases or steers past it.
-    if (q.aimDoor && f > 0.1 && Math.abs(r) < 0.24 && (x - 2.085) * (x + dx - 2.085) <= 0) {
-      dx = 2.085 - x;
+    if (q.aimDoor && f > 0.1 && Math.abs(r) < 0.24 && (x - rearDoor) * (x + dx - rearDoor) <= 0) {
+      dx = rearDoor - x;
       q.atDoor = true;
       q.aimDoor = false;
     } else if (q.atDoor) dx = 0;
@@ -137,8 +138,8 @@ export function walkCabin(q, dt, api, occupied) {
       const locked = z < -0.344 && (back || x < -4.06);
       q.x = clamp(
         x + dx,
-        locked ? (back ? 1.7 : -4.79) : occupied ? -3.72 : -4.79,
-        locked ? (back ? 2.5 : -4.06) : 4.73
+        locked ? (back ? rearDoor - 0.385 : -4.79) : occupied ? -3.72 : -4.79,
+        locked ? (back ? rearDoor + 0.415 : -4.06) : 5.12
       );
       const width = q.x > -2.29 && q.x < -0.164 ? 0.31 : 0.206;
       let curb = -width;
@@ -161,7 +162,7 @@ export function walkCabin(q, dt, api, occupied) {
   }
   q.bob *= Math.exp(-dt * 4.8);
   const step = smooth((q.z + 1.696) / 0.68);
-  const raised = 0.206 * smooth((q.x - 2.688) / 0.346);
+  const raised = floorRise(q.x, 0.3);
   const h = (q.seat ? 1.822 : 1.809 + step * 0.24) + raised;
   const k = 1 - Math.exp(-dt * (q.seat ? 7 : 19));
   const pos = q.seatPos;

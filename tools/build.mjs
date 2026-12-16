@@ -4,7 +4,7 @@ export async function bundle(entry, flags = {}) {
   const result = await build({
     entryPoints: [entry],
     bundle: true,
-    loader: { '.jpg': 'dataurl' },
+    loader: { '.jpg': 'dataurl', '.webp': 'dataurl', '.mp3': 'dataurl' },
     minify: true,
     write: false,
     target: 'es2021',

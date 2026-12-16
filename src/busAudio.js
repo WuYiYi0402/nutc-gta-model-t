@@ -82,28 +82,36 @@ export function announcements() {
   const synth = window.speechSynthesis;
   let active;
   function stop() {
-    if (active) {
+    if (active || synth?.speaking || synth?.pending) {
       active = null;
       synth.cancel();
     }
   }
-  function speak(text) {
+  const pick = (lang) => {
+    const options = synth.getVoices().filter((v) => v.localService && v.lang.toLowerCase().startsWith(lang));
+    return lang === 'zh'
+      ? options.find((v) => /TW|Hant/i.test(v.lang)) || options.find((v) => /CN|Hans/i.test(v.lang))
+      : options.find((v) => /US|GB/i.test(v.lang)) || options[0];
+  };
+  // Text, or a list of [text, 'zh' | 'en'] lines read in order.
+  function speak(parts) {
     if (!synth || !window.SpeechSynthesisUtterance) return;
-    const options = synth.getVoices().filter((v) => v.localService && /^zh[-_]/i.test(v.lang));
-    const voice =
-      options.find((v) => /TW|Hant/i.test(v.lang)) || options.find((v) => /CN|Hans/i.test(v.lang));
-    if (!voice) return;
+    if (typeof parts === 'string') parts = [[parts, 'zh']];
     stop();
-    const msg = new SpeechSynthesisUtterance(text);
-    msg.voice = voice;
-    msg.lang = voice.lang;
-    msg.rate = 0.98;
-    msg.volume = 0.75;
-    active = msg;
-    msg.onend = msg.onerror = () => {
-      if (active === msg) active = null;
-    };
-    synth.speak(msg);
+    for (const [text, lang] of parts) {
+      const voice = pick(lang);
+      if (!voice) continue;
+      const msg = new SpeechSynthesisUtterance(text);
+      msg.voice = voice;
+      msg.lang = voice.lang;
+      msg.rate = lang === 'zh' ? 0.98 : 0.95;
+      msg.volume = 0.75;
+      active = msg;
+      msg.onend = msg.onerror = () => {
+        if (active === msg) active = null;
+      };
+      synth.speak(msg);
+    }
   }
   return {
     speak,

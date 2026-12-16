@@ -1,5 +1,6 @@
 import { PI, clamp, withSeed } from './kit.js';
 import { person } from './actors.js';
+import { rearDoor } from './busLayout.js';
 import { platform } from './transitPlan.js';
 
 // A rider waiting at the university gives a through bus a reason to stop.
@@ -93,7 +94,7 @@ export function passengerExchange(buses) {
         if (off) {
           const walk = clamp(t / 1.55, 0, 1),
             turn = clamp((t - 1.55) / 3.2, 0, 1);
-          x = 2.085 + turn * 4.3 - 5.115 * (1 - v.aisle);
+          x = rearDoor + turn * 4.3 - 5.115 * (1 - v.aisle);
           z = -0.35 - walk * 2.05;
           yaw = (-PI / 2) * clamp((t - 1.38) / 0.41, 0, 1);
           if (v.aisle < 1) {

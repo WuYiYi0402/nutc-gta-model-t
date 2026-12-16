@@ -3,6 +3,7 @@ import { gripArm, reachable } from './busGrip.js';
 import { T, V, PI, clamp, group, box, ball, beam, panel, bake, canvas, font } from './kit.js';
 import { readers } from './busCabin.js';
 import { freeSeats, arrived, inFront, inBack } from './busWalk.js';
+import { floorRise } from './busLayout.js';
 const ease = (a, b, t) => {
   const k = clamp((t - a) / (b - a), 0, 1);
   return k * k * (3 - 2 * k);
@@ -212,7 +213,7 @@ export function passengerView(scene, camera) {
       return freeSeats.find(
         (s) =>
           Math.abs(s.x - q.x) <= 1.12 &&
-          near(V(s.x, 1.17 + (s.x > 3 ? 0.2 : 0), s.z * 0.78), Math.max(55, innerHeight * 0.124), 1.81)
+          near(V(s.x, 1.17 + floorRise(s.x), s.z * 0.78), Math.max(55, innerHeight * 0.124), 1.81)
       );
   }
   return { draw, clear, pick };

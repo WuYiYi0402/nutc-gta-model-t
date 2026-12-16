@@ -12,9 +12,10 @@ import {
   seatNames,
 } from './busWalk.js';
 import { PI, clamp } from './kit.js';
-import { platforms, stationNames, platform, arrival } from './transitPlan.js';
+import { platforms, stationNames, stationEnglish, platform, arrival } from './transitPlan.js';
 import { busRider, passengerExchange } from './busRider.js';
 import { traffic } from './traffic.js';
+import { rearDoor } from './busLayout.js';
 import { hit } from './nav.js';
 export function transit(api, card) {
   const {
@@ -98,7 +99,7 @@ export function transit(api, card) {
     card(
       '想往哪個方向？',
       'FOXTRON MODEL T　／　6 路電動公車',
-      '按 Q 招手，開門後自己走上車。用 WASD 或左下搖桿移動，拖曳轉頭。Q 刷卡或按鈴，E 坐下或站起，G 抓吊環。停站後走到後門刷卡，再走下車。班次、車程與票卡為模擬。',
+      '按 F 招手，開門後自己走上車。用 WASD 或左下搖桿移動，拖曳轉頭。F 刷卡上下車，Q 按下車鈴，V 按輪椅下車鈴，E 坐下或站起，G 抓吊環。停站後走到後門刷卡，再走下車。班次、車程與票卡為模擬。',
       [
         ['對街搭車　→　中友百貨', () => start(platform(1, 1), true)],
         ['校側搭車　→　臺中公園', () => start(platform(-1, 1), true)],
@@ -199,6 +200,42 @@ export function transit(api, card) {
     clearKeys();
     paint();
   }
+  // Recorded cues only play for a rider inside the coach.
+  const aboard = (q) => ['board', 'ride', 'arrived', 'through', 'leave'].includes(q?.stage);
+  let chair = null;
+  function quiet() {
+    chair?.stop();
+    chair = null;
+  }
+  function cue(name) {
+    if (!state.muted) return sound.clip(name);
+  }
+  const plain = (name) => name.replace('（三民路）', '');
+  function nextStop(stop) {
+    if (state.muted) return;
+    sound.broadcast('nextStop', [
+      ['下一站，' + plain(stop.name) + '。', 'zh'],
+      ['The next stop is ' + stationEnglish[stop.index] + '.', 'en'],
+    ]);
+  }
+  function arriving(stop) {
+    if (state.muted) return;
+    sound.broadcast('arrive', [
+      [plain(stop.name) + '到了。下車請刷卡，請由後門下車。', 'zh'],
+      ['We are arriving at ' + stationEnglish[stop.index] + '. Please tap your card when getting off.', 'en'],
+    ]);
+  }
+  function ring(wheel = false) {
+    if (!trip || state.paused || trip.stage !== 'ride') return;
+    if (trip.bell && !(wheel && !trip.wheelchair)) return;
+    trip.bell = true;
+    if (wheel) {
+      trip.wheelchair = true;
+      quiet();
+      chair = cue('wheelchair');
+    } else cue('bell');
+    paint();
+  }
   function chime() {
     sfx(783, 0.22, 0.15);
     sfx(1047, 0.31, 0.119, 1047, 0.132);
@@ -208,6 +245,7 @@ export function transit(api, card) {
     if (!paid) trip.bus.pending = null;
     pov.clear();
     sound.bus(null);
+    quiet();
     const x = p.bay - dir * trip.x;
     let ground;
     for (const offset of [0, 0.87, -0.89, -2, 2, 3, -3, -5, -7]) {
@@ -278,13 +316,14 @@ export function transit(api, card) {
   }
   function startRide() {
     change('ride');
-    Object.assign(trip, { bell: false, spoken: false, soon: false });
+    Object.assign(trip, { bell: false, wheelchair: false, spoken: false, soon: false });
     trip.bus.closing = true;
     trip.bus.delay = 0.68;
     sfx(918, 0.17, 0.126);
     sfx(918, 0.17, 0.126, 918, 0.34);
   }
-  function press() {
+  // F and the main button board, tap and alight. Ringing the bell has its own keys (Q, V).
+  function press(bell = true) {
     if (!trip || state.paused) return;
     const { bus, stage } = trip;
     if (stage === 'wait' && bus.pending) {
@@ -295,10 +334,9 @@ export function transit(api, card) {
       faceDoor(trip);
     } else if (stage === 'board') {
       scan(trip);
-    } else if (stage === 'ride' && !trip.bell) {
-      trip.bell = true;
-      sfx(1046, 0.68, 0.17);
-      sfx(784, 0.79, 0.15, 784, 0.221);
+    } else if (stage === 'ride') {
+      if (bell) ring();
+      return;
     } else if (stage === 'arrived' || stage === 'through') {
       if (trip.seat) sit(trip);
       else if (inBack(trip)) scan(trip);
@@ -357,7 +395,7 @@ export function transit(api, card) {
   function toggleSound() {
     audio();
     if (trip?.stage === 'ride' && !state.muted) {
-      announce('下一站，' + stationNames[trip.from.index + trip.bus.dir]);
+      nextStop(platform(trip.bus.dir, trip.from.index + trip.bus.dir));
       trip.spoken = true;
     }
     paint();
@@ -383,7 +421,8 @@ export function transit(api, card) {
           q.charged = true;
           persist();
         }
-        chime();
+        if (state.muted) chime();
+        else cue(q.tap.index ? 'tapOff' : 'tapOn');
       }
       if (q.tap.t >= 1.02) {
         const leaving = q.tap.index === 1;
@@ -398,7 +437,11 @@ export function transit(api, card) {
       if (flash !== q.flash && v.signal && stage === 'ride')
         sfx(flash ? 1279 : 834, 0.048, 0.073, 318, 0, 'triangle');
       q.flash = flash;
-      if ((doors === 0 && v.doors > 0) || (doors === 1 && v.doors < 1)) sound.air(doors === 1);
+      if ((doors === 0 && v.doors > 0) || (doors === 1 && v.doors < 1)) {
+        sound.air(doors === 1);
+        if (aboard(q)) cue(doors === 1 ? 'doorClose' : 'doorOpen');
+        if (doors === 0) quiet();
+      }
       if (doors > 0 && v.doors === 0) sfx(133, 0.29, 0.24, 48, 0, 'triangle');
     }
     if (stage === 'wait') {
@@ -427,12 +470,12 @@ export function transit(api, card) {
       const meters = (stop.bay - v.x) * v.dir;
       if (!q.spoken && q.time > 2.12) {
         q.spoken = true;
-        announce('下一站，' + stop.name);
+        nextStop(stop);
       }
       if (!q.soon && meters <= 68) {
         q.soon = true;
-        chime();
-        announce('即將抵達，' + stop.name + '。下車請刷卡。');
+        if (state.muted) chime();
+        arriving(stop);
       }
       if (v.at === stop && v.doors === 1) {
         q.rate = 1;
@@ -467,8 +510,8 @@ export function transit(api, card) {
     const move = mobile ? '推搖桿' : '按住 W';
     const hand = trip.tap;
     const chair = closestSeat(trip);
-    const toBack = trip.x < 2.085 ? '往車尾' : '往車頭';
-    const away = Math.abs(2.085 - trip.x).toFixed(1);
+    const toBack = trip.x < rearDoor ? '往車尾' : '往車頭';
+    const away = Math.abs(rearDoor - trip.x).toFixed(1);
     const deck = ['wait', 'miss'].includes(stage);
     $('busPad').hidden = deck;
     $('busHud').classList.toggle('onFoot', !deck);
@@ -565,6 +608,10 @@ export function transit(api, card) {
     $('busAction').hidden = !action;
     $('busAction').disabled = stage === 'ride' && bell;
     $('busAction').dataset.rung = String(bell);
+    $('busAction').dataset.key = stage === 'ride' ? 'Q' : 'F';
+    $('busChair').hidden = stage !== 'ride';
+    $('busChair').disabled = !!trip.wheelchair;
+    put('busChair', trip.wheelchair ? '輪椅鈴已按' : '輪椅下車鈴');
     put('busCancel', waiting && !hand ? '取消候車' : '暫停');
     $('busView').hidden = stage !== 'ride';
     put('busView', ['看車窗', '車外跟隨', '回車內'][mode]);
@@ -587,7 +634,9 @@ export function transit(api, card) {
     return true;
   }
   function control(code) {
-    if (code === 'KeyQ' || code === 'KeyF' || code === 'Space') press();
+    if (code === 'KeyF' || code === 'Space') press(false);
+    if (code === 'KeyQ') press();
+    if (code === 'KeyV') ring(true);
     if (code === 'Escape') cancel();
     if (code === 'KeyC') angle();
     if (code === 'KeyX') speed();
@@ -598,7 +647,8 @@ export function transit(api, card) {
     if (code === 'KeyR') faceDoor(trip);
     if (code === 'KeyH' && trip?.stage === 'ride') $('busHud').classList.toggle('quiet');
   }
-  $('busAction').onclick = press;
+  $('busAction').onclick = () => press();
+  $('busChair').onclick = () => ring(true);
   $('busCancel').onclick = cancel;
   $('busView').onclick = angle;
   $('busFast').onclick = speed;

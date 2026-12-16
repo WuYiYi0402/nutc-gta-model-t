@@ -2,6 +2,7 @@ import { PI, V, group, box, beam, cyl, mat, blob, bake } from './kit.js';
 import { coachBody, mould } from './coachBody.js';
 import { cabin } from './busCabin.js';
 import { seating, passengers } from './coachSeats.js';
+import { poles, floorRise } from './busLayout.js';
 
 const light = mat(0xfaf7f1, { emissive: 0xfffbe8, emissiveIntensity: 0.66 });
 const dark = 0x9da4ab,
@@ -10,13 +11,13 @@ function lining(b) {
   for (const s of [-1, 1]) {
     const z = s * 1.003;
     beam(b, V(-3.679, 2.551, 0.438 * s), V(4.33, 2.551, 0.438 * s), 0.018, metal);
-    for (const x of [-3.69, -0.95, 2.795, 4.345]) {
+    for (const x of poles) {
       cyl(b, x, 1.651, s * 0.391, 0.022, 0.022, 2.234, dark, 12);
       for (const y of [0.586, 1.436, 2.374, 2.639]) {
         cyl(b, x, y, s * 0.391, 0.0245, 0.0245, 0.092, metal, 12);
       }
       cyl(b, x, 0.555, s * 0.391, 0.046, 0.057, 0.036, metal, 12);
-      box(b, x, 1.785, s * 0.392, 0.087, 0.168, 0.079, 0xe8b91d);
+      box(b, x, 1.785 + floorRise(x), s * 0.392, 0.087, 0.168, 0.079, 0xe8b91d);
       beam(b, V(x, 2.551, s * 0.39), V(x, 2.551, 0.489 * s), 0.026, metal);
     }
     for (const x of [-4, -2, 0, 2, 4]) {
@@ -61,10 +62,9 @@ function lining(b) {
         ).rotation.z = s * 0.46;
     }
   }
-  // Rear wheelhouse, inspection hatch and AC return duct.
-  box(b, 4.882, 1.172, 0, 0.666, 0.864, 2.267, 0xd0d4d7);
-  mould(b, 5.175, 1.863, 0, 0.244, 0.624, 2.273, 0.055, 0xcccecb);
-  for (let i = 0; i < 9; i++) box(b, 5.045, 1.68 + i * 0.04, 0, 0.022, 0.015, 1.502, 0x868e95);
+  // Rear bulkhead behind the last row, with the AC return grille under the ceiling.
+  box(b, 5.7, 1.2, 0, 0.1, 1.35, 2.267, 0xe4e6e7);
+  for (let i = 0; i < 5; i++) box(b, 5.64, 2.6 + i * 0.03, 0, 0.022, 0.012, 1.502, 0x868e95);
   for (const x of [-1.279, 2.012]) {
     box(b, x, 2.745, 0, 1.128, 0.086, 0.611, 0xaaaeb1);
     for (let j = 0; j < 14; j++) box(b, x - 0.451 + j * 0.069, 2.693, 0, 0.038, 0.021, 0.541, dark);
