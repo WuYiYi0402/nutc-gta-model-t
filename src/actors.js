@@ -1,4 +1,5 @@
-import { jacketBody, sleeves, waist, trousers, sneakers, finishCloth, bindGarment } from './tailoring.js';
+import { playerLook } from './playerLook.js';
+import { shirt, sleeves, waist, trousers, sneakers, finishCloth, bindGarment } from './tailoring.js';
 import { makeHead } from './faces.js';
 import { locomotion, pelvis, thighLength, calfLength, sole } from './stride.js';
 import {
@@ -23,52 +24,27 @@ import {
   clamp,
 } from './kit.js';
 
-const varsity = mat(0xffffff, {
-  map: canvas(512, 512, (ctx, w, h) => {
-    ctx.save();
-    ctx.translate(256, 398);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#16233a';
-    ctx.font = '900 76px "Arial Black",sans-serif';
-    for (let i = 0; i < 4; i++) {
-      ctx.save();
-      ctx.rotate((i - 1.5) * 0.205);
-      ctx.fillText('NUTC'[i], 0, -273);
-      ctx.restore();
-    }
-    ctx.restore();
-    ctx.font = '900 292px "Arial Black",Arial';
-    ctx.textAlign = 'center';
-    ctx.lineWidth = 26;
-    ctx.strokeStyle = '#192139';
-    ctx.strokeText('19', 256, 421, 419);
-    ctx.fillStyle = '#fffbdf';
-    ctx.fillText('19', 256, 421, 419);
-  }),
-  transparent: true,
-  alphaTest: 0.1,
-});
-
 export function person(hero = true, jacket, variant) {
   const root = group(),
     rig = group(root),
     chest = group(rig, 0, pelvis, 0),
     body = group(chest, 0, -pelvis, 0);
-  const denim = hero ? 0x263852 : pick([0x3a5467, 0x253446, 0x5a5254, 0x51403b]);
+  const denim = hero ? playerLook.trousers : pick([0x3a5467, 0x253446, 0x5a5254, 0x51403b]);
   const coat =
     jacket ??
     (hero
-      ? 0xf2aa22
+      ? playerLook.shirt
       : pick([0x8a3a35, 0x2e9383, 0x385786, 0xfcdea8, 0xfc845c, 0x886196, 0xd9dded, 0x078a96]));
-  const hair = hero ? 0x231d1e : pick([0x492f22, 0x211d24, 0x392726]);
-  const skin = hero ? 0xdca07f : pick([0xe3ad8c, 0xb57958, 0xd79b78, 0xeebb95]);
+  const hair = hero ? playerLook.hair : pick([0x492f22, 0x211d24, 0x392726]);
+  const skin = hero ? playerLook.skin : pick([0xe3ad8c, 0xb57958, 0xd79b78, 0xeebb95]);
 
   const style = hero ? 0 : (variant ?? Math.floor(rand(0, 4))) % 4;
-  const outfit = { hero, skin, denim, coat, style, varsity };
-  jacketBody(body, outfit);
+  const outfit = { hero, skin, denim, coat, style };
+  shirt(body, outfit);
   bake(body);
-  const head = group(body, 0, 1.687, -0.039);
-  head.scale.setScalar(1.035);
+  const head = group(body, 0, hero ? 1.656 : 1.687, -0.039);
+  if (hero) head.scale.set(1.1, 1.043, 1.078);
+  else head.scale.setScalar(1.035);
   const blink = makeHead(head, skin, hair, style, hero, hero ? 9244 : 7317 + style * 591 + (coat % 3231));
   const seat = group(rig);
   waist(seat, outfit);
@@ -185,8 +161,14 @@ export function coupe() {
     wheels = [];
   const trim = 0xff6922;
   // Cross sections run rear to nose. Chamfered shoulders and sills define the wheel arches.
-  function hull(rows, c) {
+  const leaves = [-1, 1].map((s) => {
+    const pivot = group(root, 0.947 * s, 0, -0.772);
+    const skin = group(pivot, -0.947 * s, 0, 0.772);
+    return { pivot, skin, s };
+  });
+  function hull(rows, c, cuts = []) {
     const vertices = [],
+      doorFaces = [[], []],
       idx = [];
     for (let j = 0; j < rows.length; j++) {
       const [z, w, b, t, u, inset] = rows[j];
@@ -204,13 +186,22 @@ export function coupe() {
         vertices.push(profile[i][0], profile[i][1], z);
         const a = j * 8 + i,
           b = j * 8 + ((i + 1) % 8);
-        if (j) idx.push(a - 8, b - 8, b, a - 8, b, a);
+        if (j) {
+          const split = cuts.includes(j) && (i === 1 || i === 2 || i === 4 || i === 5);
+          (split ? doorFaces[i < 3 ? 0 : 1] : idx).push(a - 8, b - 8, b, a - 8, b, a);
+        }
         if (i > 0 && i < 7) {
           if (j === 0) idx.push(0, i + 1, i);
           if (j === rows.length - 1) idx.push(8 * j, a, a + 1);
         }
       }
     }
+    doorFaces.forEach((faces, k) => {
+      if (!faces.length) return;
+      const part = surface(leaves[k].skin, vertices, faces, c);
+      part.geometry = part.geometry.toNonIndexed();
+      part.geometry.computeVertexNormals();
+    });
     const o = surface(shell, vertices, idx, c);
     o.geometry = o.geometry.toNonIndexed();
     o.geometry.computeVertexNormals();
@@ -226,7 +217,8 @@ export function coupe() {
       [-2.02, 0.976, 0.179, 0.623, 0.739, 0.09],
       [-2.32, 0.87, 0.23, 0.537, 0.619, 0.081],
     ],
-    paint
+    paint,
+    [4]
   );
   hull(
     [
@@ -236,7 +228,8 @@ export function coupe() {
       [-0.38, 0.824, 0.81, 1.32, 1.382, 0.119],
       [-1.249, 0.892, 0.78, 0.829, 0.876, 0.097],
     ],
-    pane
+    pane,
+    [2, 3]
   );
   hull(
     [
@@ -246,18 +239,26 @@ export function coupe() {
     ],
     paint
   );
-  for (const s of [-1, 1]) {
+  for (const { s, skin } of leaves) {
+    box(skin, s * 0.935, 0.537, 0, 0.043, 0.546, 1.497, carbon);
+    box(skin, s * 0.883, 0.605, 0.023, 0.106, 0.112, 0.731, 0x464950);
+    box(skin, s * 0.884, 0.717, 0.353, 0.089, 0.042, 0.247, alloy);
+    beam(skin, V(s * 0.845, 0.853, 0.696), V(s * 0.831, 1.298, 0.696), 0.031, carbon);
+    box(root, s * 0.421, 0.468, 0.219, 0.633, 0.176, 0.714, carbon);
+    box(root, s * 0.421, 0.793, 0.518, 0.631, 0.675, 0.16, carbon).rotation.x = 0.135;
+    box(root, s * 0.421, 1.145, 0.557, 0.391, 0.201, 0.147, carbon);
+    box(root, s * 0.428, 0.722, -0.668, 0.856, 0.245, 0.33, carbon);
     beam(shell, V(s * 0.859, 0.918, 1.648), V(s * 0.697, 1.362, 0.67), 0.084, paint, 0.059, 7);
     beam(shell, V(s * 0.724, 1.359, -0.416), V(s * 0.885, 0.845, -1.238), 0.045, paint, 0.056);
-    beam(shell, V(s * 0.738, 1.396, 0.34), V(s * 0.864, 0.824, 0.39), 0.037, carbon);
-    beam(shell, V(s * 0.838, 1.017, 1.46), V(s * 0.748, 1.335, 0.72), 0.077, paint, 0.068);
-    box(shell, s * 0.916, 0.97, -0.722, 0.27, 0.075, 0.065, carbon);
-    ball(shell, s * 1.038, 1.003, -0.727, 0.15, 0.071, 0.118, paint, 10);
-    box(shell, s * 1.04, 0.995, -0.621, 0.205, 0.077, 0.024, 0x93afc2);
-    beam(shell, V(s * 0.995, 0.647, 0.861), V(s * 0.978, 0.642, -0.85), 0.012, 0xff7944);
+    beam(skin, V(s * 0.738, 1.396, 0.34), V(s * 0.864, 0.824, 0.39), 0.037, carbon);
+    beam(skin, V(s * 0.838, 1.017, 1.46), V(s * 0.748, 1.335, 0.72), 0.077, paint, 0.068);
+    box(skin, s * 0.916, 0.97, -0.722, 0.27, 0.075, 0.065, carbon);
+    ball(skin, s * 1.038, 1.003, -0.727, 0.15, 0.071, 0.118, paint, 10);
+    box(skin, s * 1.04, 0.995, -0.621, 0.205, 0.077, 0.024, 0x93afc2);
+    beam(skin, V(s * 0.995, 0.647, 0.861), V(s * 0.978, 0.642, -0.85), 0.012, 0xff7944);
     box(shell, s * 0.992, 0.203, 0, 0.057, 0.114, 1.9, carbon);
     box(shell, s * 0.995, 0.309, 0, 0.028, 0.062, 1.9, trim);
-    box(shell, s * 0.995, 0.746, 0.493, 0.028, 0.045, 0.25, carbon);
+    box(skin, s * 0.995, 0.746, 0.493, 0.028, 0.045, 0.25, carbon);
     for (const z of [1.36, -1.406]) {
       const a = group(root, s * 0.997, 0.378, z),
         spin = group(a);
@@ -334,13 +335,40 @@ export function coupe() {
   bake(shell);
   blob(root, 0, 0, 3.86, 7.35, 0.9, 0.073);
   blob(root, 0, 0, 3.08, 5.83, 0.9, 0.075);
+  let opened = 0,
+    angle = 0,
+    hold = 0;
+  function door(side, seconds = 0) {
+    if (side === null) {
+      opened = hold = 0;
+      return;
+    }
+    if (!side) {
+      opened = angle = hold = 0;
+      for (const d of leaves) d.pivot.rotation.y = 0;
+      return;
+    }
+    opened = side;
+    hold = seconds;
+  }
   function move(dt, v, steer) {
+    if (Math.abs(v) > 0.05 || (hold > 0 && (hold -= dt) <= 0)) opened = 0;
+    angle += clamp(opened - angle, -dt * 2.64, dt * 2.64);
+    for (const { pivot, s } of leaves) pivot.rotation.y = s * 1.08 * Math.max(0, s * angle);
+
     for (const { a, spin, z } of wheels) {
       spin.rotation.x -= (dt * v) / 0.368;
       if (z < 0) a.rotation.y = steer * 0.47;
     }
     shell.rotation.z = -steer * clamp(v / 18, -1, 1) * 0.039;
   }
-  return { root, move };
+  return {
+    root,
+    move,
+    door,
+    get opened() {
+      return opened;
+    },
+  };
 }
 export const lightsCar = mat(0xfffada, { emissive: 0xfff1b4, emissiveIntensity: 0.42 });

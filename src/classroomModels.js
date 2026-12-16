@@ -109,7 +109,8 @@ export function teachingModel(g, id) {
     box(g, 0, 0.49, -0.246, 0.855, 0.471, 0.036, animation ? 0x383940 : 0xa4a5a1);
     for (const s of sides) box(g, s * 0.409, 0.411, 0, 0.045, 0.683, 0.52, animation ? 0x44464a : cream);
     box(g, 0, 0.684, 0.147, 0.744, 0.034, 0.314, steel);
-    box(g, -0.055, 0.719, 0.206, 0.408, 0.019, 0.142, black);
+    // Keep the keyboard on the work surface, directly under the seated hands.
+    box(g, -0.026, 0.8, 0.164, 0.408, 0.021, 0.142, black);
     box(g, 0.247, 0.815, 0.175, 0.068, 0.033, 0.098, black);
     box(g, -0.039, 0.799, -0.103, 0.253, 0.02, 0.167, steel);
     box(g, -0.039, 0.954, -0.139, 0.065, 0.305, 0.052, mac ? 0xbabfc0 : steel);

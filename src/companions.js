@@ -77,7 +77,10 @@ export function companions(api) {
     greeting = -1,
     waveUntil = 0,
     motion = 0;
-  let line = null;
+  let line = null,
+    nextHello = 0;
+  const recent = new Map(),
+    inRange = new Set();
   const trail = [];
   const actor = (i) => pedestrians[i].p;
   const at = (i) => actor(i).root.position;
@@ -156,6 +159,9 @@ export function companions(api) {
   function greet(i) {
     fromCar = state.driving;
     greeting = i;
+    recent.set(i, api.time() + 30);
+    inRange.add(i);
+    nextHello = api.time() + 6;
     waveUntil = api.time() + 2.04;
     say(i, ['嗨！等一下去哪？', '哈囉，好久不見！', '今天也來走走？', '欸，一起逛逛吧！'][i % 4]);
   }
@@ -314,6 +320,25 @@ export function companions(api) {
       line = null;
       bubble.hidden = true;
       return;
+    }
+    if (!unavailable && !state.paused) {
+      for (const i of api.info.met) {
+        if (!Number.isInteger(i) || !pedestrians[i]) continue;
+        if (distance(player, at(i)) > 8) inRange.delete(i);
+        if (
+          i === friend ||
+          inRange.has(i) ||
+          greeting >= 0 ||
+          line ||
+          time < nextHello ||
+          time < recent.get(i)
+        )
+          continue;
+        if (near(i, 4.65)) {
+          greet(i);
+          break;
+        }
+      }
     }
     if (greeting >= 0 && time < waveUntil) {
       const a = actor(greeting);

@@ -186,6 +186,7 @@ function buildRoutes(blocks, parkedCar) {
   return { path, snap: (p) => pos(closest(p)) };
 }
 export function locationAt(p) {
+  if(p.x>3&&p.x<11.24&&p.z>34.63&&p.z<43.25)return ['新育才門市','CONVENIENCE STORE'];
   for (const { x, z, name } of platforms)
     if (Math.abs(x - p.x) < 8 && Math.abs(z - p.z) < 2.65) return [name + '站', 'BUS STOP'];
   if (p.deck) return ['三民路人行天橋', 'FOOTBRIDGE'];

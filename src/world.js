@@ -1,3 +1,4 @@
+import { groceryInterior } from './marketFixtures.js';
 import { deckOffset } from './approaches.js';
 import { entranceSteps, cutStairs, recessBlocks, stairModels } from './stairModels.js';
 import { routePlanting } from './planting.js';
@@ -310,6 +311,7 @@ export function makeWorld(maxUpperFloors = Infinity) {
     false
   );
   batch('三民路三段與育才街口', (g) => sanmin(g, obstacle));
+  batch('新育才門市', (g) => groceryInterior(g, obstacle), false);
   batch('遠景街廓', city);
   batch('中商廣場與校內道路植栽', (g) => routePlanting(g, obstacle));
   const levels = buildLibrary(root, obstacle);

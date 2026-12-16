@@ -7,8 +7,8 @@ for(const mobile of [false,true]){
  const p=await b.newPage({viewport:mobile?{width:390,height:844}:{width:1240,height:750},hasTouch:mobile,isMobile:mobile,offline:true});
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,130))});
  p.on('crash',()=>errors.push('page crash'));
- await p.goto(file('.preview/test.html'));
- await p.waitForFunction(()=>window.inspectGame);
+ await p.goto(file('.preview/test.html'),{waitUntil:'commit'});
+ await p.waitForFunction(()=>window.inspectGame,null,{timeout:90000});
  const corridor=await p.evaluate(()=>{
   const {Raycaster,view,campus}=inspectGame;
   const ray=new Raycaster();ray.camera=view.camera;ray.far=18;
@@ -34,6 +34,11 @@ for(const mobile of [false,true]){
    return [state.driving,auto.type.id,!!auto.rider?.root.visible,state.paused];
   });
   assert.deepEqual(status,[true,id,id!=='car',false]);
+  if(id==='scooter'){
+    assert.equal(await p.evaluate(()=>{const {keys,simulate,car}=inspectGame;keys.add('KeyW');for(let j=0;j<39;j++)simulate(1/90);keys.clear();return car.v}),0);
+    await tap('vehicleAction','x');
+    assert(await p.evaluate(()=>inspectGame.auto.wearing&&!inspectGame.auto.parked));
+  }
   await tap('horn','e');
   await still(id);
   if(!mobile){
@@ -57,6 +62,19 @@ for(const mobile of [false,true]){
    return 'ok';
   });
   assert.equal(ok,'ok',id+' '+ok);
+  if(id==='scooter'){
+    await tap('enter','f');
+    assert(await p.evaluate(()=>inspectGame.state.driving));
+    await tap('vehicleAction','x');
+    assert(await p.evaluate(()=>inspectGame.auto.parked));
+  }
+  if(id==='car'){
+    await tap('vehicleAction','x');await wait();
+    assert(await p.evaluate(()=>!!inspectGame.auto.opened));
+    await still('door');
+    await tap('vehicleAction','x');
+    assert(await p.evaluate(()=>!inspectGame.auto.opened));
+  }
   await tap('enter','f');
   await wait();
   assert(await p.evaluate(()=>!inspectGame.state.driving&&!inspectGame.auto.rider?.root.visible));

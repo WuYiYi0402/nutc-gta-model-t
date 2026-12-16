@@ -38,7 +38,7 @@ export const vehicles = [
   {
     id: 'scooter',
     name: '薄荷小綿羊',
-    tip: '過彎時身體會跟著傾斜，按喇叭叮兩聲。',
+    tip: 'X 戴安全帽才能騎。靠邊停穩後按 X 立腳架，F 下車。',
     action: '騎車',
     horn: '叮叮',
     max: 15,
@@ -217,7 +217,12 @@ function mount(parent, style) {
   }
   bake(frame);
   root.visible = false;
-  return { root, lean, wheels, flaps };
+  const stand = bike ? group(root, 0, 0.272, 0.198) : null;
+  if (stand) {
+    for (const s of [-1, 1]) box(stand, 0.155 * s, -0.129, 0, 0.033, 0.275, 0.033, dark);
+    box(stand, 0, -0.255, 0, 0.466, 0.037, 0.049, dark);
+  }
+  return { root, lean, wheels, flaps, stand };
 }
 export function createFleet(scene) {
   const car = coupe(),
@@ -227,6 +232,9 @@ export function createFleet(scene) {
   root.add(car.root);
   let type = vehicles[0],
     mounting = null,
+    helmet = null,
+    wearing = false,
+    parked = true,
     rider = null,
     previous = 0,
     timer = 0,
@@ -237,6 +245,9 @@ export function createFleet(scene) {
     if (mounting) mounting.root.visible = false;
     if (rider) rider.root.visible = false;
     type = next;
+    car.door(0);
+    wearing = false;
+    parked = true;
     car.root.visible = type === vehicles[0];
     mounting = null;
     timer = 0;
@@ -248,7 +259,7 @@ export function createFleet(scene) {
       if (!rider) {
         rider = withSeed(3407, () => person());
         rider.shadow.visible = false;
-        const helmet = group(rider.head, 0, 0.041, 0);
+        helmet = group(rider.head, 0, 0.041, 0);
         ball(helmet, 0, 0.012, 0.011, 0.119, 0.112, 0.141, cream, 28);
         ball(helmet, 0, -0.014, 0.009, 0.121, 0.061, 0.145, dark, 28);
         const visor = [],
@@ -320,6 +331,8 @@ export function createFleet(scene) {
     for (const { joint, s } of flaps)
       joint.rotation.z = s * (0.11 + Math.sin(phase * 1.59) * (0.14 + 0.82 * jolt));
     rider.root.visible = driving;
+    helmet.visible = type.id === 'scooter' && wearing;
+    if (mounting.stand) mounting.stand.rotation.x = parked ? 0 : -1.35;
     rider.blink(phase * 0.16);
     rider.root.position.set(0, -0.088, 0.185);
     rider.rig.position.y = 0;
@@ -376,6 +389,28 @@ export function createFleet(scene) {
     root,
     move,
     select,
+    door: car.door,
+    get opened() {
+      return car.opened;
+    },
+    get wearing() {
+      return wearing;
+    },
+    get parked() {
+      return parked;
+    },
+    wear() {
+      wearing = true;
+      parked = false;
+    },
+    park() {
+      parked = true;
+    },
+    resetGear() {
+      parked = true;
+      wearing = false;
+      car.door(0);
+    },
     horn,
     get type() {
       return type;

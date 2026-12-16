@@ -10,12 +10,12 @@ try {
     if (errors.length < 4) errors.push(String(e));
   });
   const open = async () => {
-    await p.goto(file('.preview/test.html'));
+    await p.goto(file('.preview/test.html'), { waitUntil: 'commit' });
     await p.waitForFunction(() => window.inspectGame, null, { timeout: 80000 });
   };
   await open();
   const key = (k) => p.keyboard.press(k);
-  const click = (id) => p.locator(id).first().click({ timeout: 9000 });
+  const click = (id) => p.locator(id).first().click({ timeout: 20000 });
   async function go(name) {
     await key('j');
     await click('[data-action="' + name + '"]');
@@ -69,8 +69,14 @@ try {
   await click('.choices button');
   assert.deepEqual([(await state()).orders, (await state()).points, (await state()).stage], [1, 30, 0]);
   await go('shop');
+  await p.evaluate(() => Object.assign(inspectGame.player, { x: 5, z: 36.8 }));
   await key('q');
-  await click('.choices button');
+  await p.evaluate(() => Object.assign(inspectGame.player, { x: 9.45, z: 39.73 }));
+  await key('q');
+  await p.evaluate(() => {
+    for (let j = 0; j < 450; j++) inspectGame.simulate(1 / 90);
+  });
+  await key('q');
   assert.equal((await state()).points, 25);
   assert.ok(await p.evaluate(() => inspectGame.life.speed > 7.8));
   await go('bus');
@@ -149,6 +155,7 @@ try {
   await go('notes');
   await p.waitForFunction(() => document.getElementById('locEn').textContent.includes('6601'));
   await key('q');
+  await click('#writeBoard');
   const draw = async () => {
     await p.locator('#drawing').waitFor({ state: 'visible', timeout: 5000 });
     const r = await p.locator('#drawing').boundingBox();
@@ -171,6 +178,7 @@ try {
   );
   await go('notes');
   await key('q');
+  await click('#writeBoard');
   assert.equal(await p.locator('#undo').isEnabled(), true);
   await click('#clearBoard');
   await click('#keepBoard');

@@ -42,6 +42,8 @@
   <div><svg><use href="#diamond"/></svg><b id="questName">校園巡禮</b><span id="count">0 / 5</span></div>
   <div><span id="dest">前往花園廣場</span><strong id="metres">83 m</strong></div>
  </button>
+ <button id="vehicleAction" hidden><kbd>X</kbd><span id="vehicleLabel"></span></button>
+ <button id="basket" hidden></button>
  <button hidden id="nearby"><kbd>Q</kbd><span></span></button>
  <button id="tripStatus" hidden></button>
  <div id="reply" role="status" hidden></div>
@@ -68,9 +70,13 @@
  <div id="chrono" hidden></div>
  <div id="toast" role="status"></div>
 </div>
+<div id="dayHud" hidden>
+ <div id="dayCard"><b id="dayTitle"></b><span id="dayDetail" role="status"></span></div>
+ <div id="dayButtons"></div>
+</div>
 <div role="region" id="busHud" aria-label="三民路公車" hidden>
  <div id="busBoard">
-  <div class="busHeader"><b>6</b><strong id="busHeading"></strong><small>Model T・模擬</small></div>
+  <div class="busHeader"><b>6</b><strong id="busHeading"></strong><small id="busMeta">Model T・模擬</small></div>
   <div class="busNext" aria-live="polite"><span id="busPhase"></span><b id="busStop"></b></div>
   <div id="busRoute"><span></span><span></span><span></span></div>
  </div>
@@ -153,7 +159,7 @@
    <div><span>回到正門</span><kbd>R</kbd></div>
    <div><span>切換時段</span><kbd>T</kbd></div>
    <div><span>隱藏介面</span><kbd>H</kbd></div>
-   <div><span>車庫</span><kbd>K</kbd></div><div><span>音效</span><kbd>B</kbd></div>
+   <div><span>車門／安全帽／腳架</span><kbd>X</kbd></div><div><span>車庫</span><kbd>K</kbd></div><div><span>音效</span><kbd>B</kbd></div>
    <div><span>滑鼠自由環視</span><kbd>L</kbd></div><div><span>全螢幕</span><kbd>Alt + Enter</kbd></div>
   </div></details>
   <div class="options"><button id="atlas">地圖導航</button><button id="birds">校園鳥瞰</button><button id="camOpt">視角・跟隨</button><button id="quality">畫質・高</button><button id="fullscreen">全螢幕</button><button id="reset">回到正門</button></div>

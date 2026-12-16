@@ -107,7 +107,7 @@ const readerMats = ['上車感應', '下車感應', '刷卡成功'].map((name, i
         }
       c.fillStyle = '#eef7ff';
       c.font = 'bold 26px ' + font;
-      c.fillText(i === 2 ? '模擬票證   $0' : '請靠卡   TAP', 128, 294);
+      c.fillText(i === 2 ? '感應成功   OK' : '請靠卡   TAP', 128, 294);
     })
   )
 );

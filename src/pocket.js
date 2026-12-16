@@ -143,6 +143,42 @@ export function pocket(api) {
     }
     return true;
   }
+  function nearbyEvents() {
+    const el = page('SANMIN　/　步行導航', '附近活動');
+    note(el, '依直線距離排列，點選就能在小地圖查看路線。');
+    const events = [
+      ['正門・球隊補給', 2.58, 3.67, 'game'],
+      ['新育才門市・購物', 7.02, 31.47, 'food', 4.38],
+      ['花園廣場・小歇', 6.6, -39.54, 'camera'],
+      ['體育館・五球挑戰', 67, -40.95, 'game'],
+      ['田徑場・跑道對決', 64, -93, 'game'],
+      ['6 路・往臺中公園', -63.75, 6.03, 'bus'],
+      ['6 路・往中友百貨', -78.75, 27.91, 'bus', -17.58],
+    ].map(([name, x, z, symbol, crossing]) => ({
+      name,
+      x,
+      z,
+      symbol,
+      crossing,
+      d: Math.hypot(x - player.x, z - player.z),
+    }));
+    events
+      .sort((a, b) => a.d - b.d)
+      .forEach(({ name, x, z, symbol, crossing, d }, i) => {
+        row(
+          el,
+          name,
+          Math.round(d) + ' 公尺　·　步行導航',
+          symbol,
+          () => {
+            state.custom = { name, x, z, crossing, walk: true };
+            menu();
+            api.route();
+          },
+          'event' + i
+        );
+      });
+  }
   function home() {
     if (state.race) {
       toast('結束計時賽後即可使用手機');
@@ -176,6 +212,24 @@ export function pocket(api) {
       contacts,
       'friends'
     );
+    row(
+      pageEl,
+      '附近活動',
+      state.level === 1 ? '依距離找活動、開啟導航' : '請先搭電梯回一樓',
+      'game',
+      nearbyEvents,
+      'near'
+    ).disabled = state.level !== 1 || state.driving || !!jobs.current;
+    row(pageEl, '叫外送', api.delivery.status(), 'food', api.delivery.open, 'delivery').disabled =
+      state.driving || !!jobs.current;
+    row(
+      pageEl,
+      '班次與電子票證',
+      '6 路 · 模擬餘額 $' + info.balance,
+      'bus',
+      api.timetable,
+      'timetable'
+    ).disabled = state.driving || !!jobs.current;
     row(pageEl, '雙人相簿', album.count() + ' / 4　·　拍照集點', 'camera', album.list, 'album');
     row(
       pageEl,

@@ -1,3 +1,4 @@
+import { playerLook } from './playerLook.js';
 import { V, group, ball, beam, bake } from './kit.js';
 
 // Pick a reachable ring in the direction of the player's gaze. A passenger can
@@ -29,7 +30,7 @@ export function nearestRing(q) {
 export function gripArm(scene) {
   const arm = group(scene),
     palm = group(arm);
-  const skin = 0xe4a080;
+  const { skin, shirt } = playerLook;
   ball(palm, 0, -0.042, -0.031, 0.043, 0.043, 0.023, skin, 16);
   ball(palm, -0.029, -0.04, -0.02, 0.022, 0.03, 0.026, skin, 14);
   for (let j = 0; j < 4; j++) {
@@ -40,7 +41,7 @@ export function gripArm(scene) {
       c = V(x, 0.014, 0.024),
       d = V(x, -0.015, 0.024);
     beam(palm, V(x * 0.83, -0.04, -0.04), a, 0.012, skin, 0.01, 10);
-    ball(palm, x, -0.004, -0.032, 0.011, 0.012, 0.011, 0xe7a180, 10);
+    ball(palm, x, -0.004, -0.032, 0.011, 0.012, 0.011, skin, 10);
     beam(palm, a, b, 0.0103, skin, 0.0098, 12);
     beam(palm, b, c, 0.011, skin);
     beam(palm, c, d, 0.011, skin, 0.008);
@@ -49,13 +50,16 @@ export function gripArm(scene) {
   beam(palm, V(-0.033, -0.047, -0.028), V(-0.046, -0.019, 0.022), 0.017, skin, 0.013);
   beam(palm, V(-0.046, -0.019, 0.022), V(-0.023, -0.011, 0.027), 0.013, skin, 0.012);
   beam(palm, V(0, -0.114, -0.058), V(0, -0.06, -0.036), 0.035, skin, 0.032, 14);
-  beam(palm, V(0, -0.12, -0.059), V(0, -0.088, -0.048), 0.046, 0x15354c, 0.042, 16);
-  beam(palm, V(0, -0.101, -0.054), V(0, -0.095, -0.052), 0.045, 0xfff2d9, 0.044, 16);
   bake(palm);
+  const watch = group(palm);
+  beam(watch, V(0, -0.118, -0.059), V(0, -0.089, -0.048), 0.04, 0x18191f, 0.039, 16);
+  ball(watch, 0, -0.092, -0.088, 0.023, 0.021, 0.008, 0x8c8d92, 16);
+  ball(watch, 0, -0.092, -0.091, 0.021, 0.019, 0.008, 0x0e131d, 16);
+  bake(watch);
   const axis = V(0, 1, 0);
-  const upper = beam(arm, V(), axis, 0.08, 0xe9a325, 0.065, 16);
-  const lower = beam(arm, V(), axis, 0.065, 0xf2aa22, 0.045, 16);
-  const joint = ball(arm, 0, 0, 0, 0.065, 0.067, 0.065, 0xf2aa22, 14);
+  const upper = beam(arm, V(), axis, 0.081, shirt, 0.073, 16);
+  const lower = beam(arm, V(), axis, 0.055, skin, 0.034, 16);
+  const joint = ball(arm, 0, 0, 0, 0.055, 0.055, 0.055, skin, 14);
   const shoulder = V(),
     wrist = V(),
     dir = V();
@@ -83,6 +87,7 @@ export function gripArm(scene) {
     shoulder.set(x, 1.807, z + 0.166 * s);
     palm.position.set(x + (p.x - x) * (0.56 + 0.44 * k), p.y - 0.623 * (1 - k), p.z - 0.069 * s * (1 - k));
     palm.scale.set(s, 1, s);
+    watch.visible = s > 0;
     wrist.copy(palm.position);
     wrist.y -= 0.111;
     wrist.z -= 0.056 * s;

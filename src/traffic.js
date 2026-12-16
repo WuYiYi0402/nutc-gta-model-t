@@ -35,6 +35,8 @@ function respawn(v, x = origin(v.dir), index = v.dir > 0 ? 0 : 2) {
     signal: 0,
     bypass: null,
     pending: null,
+    dispatch: 0,
+    aisle: 1,
     age: 0,
     dwell: 0,
     delay: 0,
@@ -74,10 +76,14 @@ export function traffic({ scene, player, car, state, auto }) {
   let light = -1,
     t = 0;
   const all = [...cars, ...buses];
-  function demand(stop) {
+  function demand(stop, delay = 0) {
     const v = buses.find((b) => b.dir === stop.dir);
     const to = (stop.bay - v.x) * v.dir;
-    if (v.at === stop && !v.closing) v.hold = 10;
+    if (delay || v.dispatch > 0) {
+      respawn(v, stop.bay - 94 * v.dir, stop.index);
+      v.pending = stop;
+      v.dispatch = delay;
+    } else if (v.at === stop && !v.closing) v.hold = 10;
     else {
       // A hail has to come before the driver chooses the bay, not at the door.
       if (v.index !== stop.index || to < 0 || to > 118 || v.closing)
@@ -89,7 +95,7 @@ export function traffic({ scene, player, car, state, auto }) {
   }
   function collides(x, z, r) {
     if (z < 5 || z > 29 || state.race) return false;
-    return all.some((v) => Math.abs(v.x - x) < v.w + r && Math.abs(v.z - z) < v.d + r + 0.07);
+    return all.some((v) => !v.dispatch && Math.abs(v.x - x) < v.w + r && Math.abs(v.z - z) < v.d + r + 0.07);
   }
   function clearance(v, max) {
     const dir = v.dir;
@@ -144,6 +150,7 @@ export function traffic({ scene, player, car, state, auto }) {
         if (v.doors === 0) {
           v.at = null;
           v.index += dir;
+          v.aisle = 0;
           v.closing = false;
         }
       } else {
@@ -152,6 +159,7 @@ export function traffic({ scene, player, car, state, auto }) {
       }
       return;
     }
+    v.aisle = Math.min(1, v.aisle + dt / 4.8);
     if (v.pending && (v.pending.bay - v.x) * dir < 41) {
       v.bypass = v.pending;
       v.pending = null;
@@ -190,6 +198,10 @@ export function traffic({ scene, player, car, state, auto }) {
       light = phase;
     }
     for (const v of buses) {
+      if (v.dispatch > 0) {
+        v.dispatch = Math.max(0, v.dispatch - dt);
+        continue;
+      }
       const last = v.speed,
         heading = v.slope;
       run(v, dt, rider);
@@ -227,7 +239,8 @@ export function traffic({ scene, player, car, state, auto }) {
     const who = state.driving ? car : player;
     for (const v of all) {
       const root = v.model?.root ?? v.root;
-      root.visible = !state.race && state.level === 1 && Math.abs(who.x - v.x) < 215 && who.z > -125;
+      root.visible =
+        !v.dispatch && !state.race && state.level === 1 && Math.abs(who.x - v.x) < 215 && who.z > -125;
       if (!root.visible) continue;
       if (v.model) v.model.move(v, v === trip?.bus ? trip : null);
       else root.position.set(v.x, 0, v.z);

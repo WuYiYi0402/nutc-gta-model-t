@@ -26,8 +26,8 @@ try {
   p.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
-  await p.goto(file('.preview/test.html'));
-  await p.waitForFunction(() => window.inspectGame, null, { timeout: 25000 });
+  await p.goto(file('.preview/test.html'), { waitUntil: 'commit' });
+  await p.waitForFunction(() => window.inspectGame, null, { timeout: 90000 });
   const shot = async (n) => {
     await p.waitForTimeout(220);
     await p.screenshot({ path: '.preview/' + n + '.png' });
@@ -154,6 +154,7 @@ try {
   assert.equal(await p.evaluate(() => inspectGame.state.level), 6);
   await p.keyboard.press('e');
   await p.locator('#floors button').last().click();
+  if (await p.evaluate(() => inspectGame.life.daily.type)) await p.keyboard.press('q');
   assert.equal(await p.evaluate(() => inspectGame.state.level), 1);
   await p.keyboard.press('m');
   await p.locator('#rooms').click();
@@ -162,6 +163,7 @@ try {
   assert.equal(await p.evaluate(() => inspectGame.state.level), -1);
   await p.keyboard.press('e');
   await p.locator('#floors button').first().click();
+  if (await p.evaluate(() => inspectGame.life.daily.type)) await p.keyboard.press('q');
   assert.equal(await p.evaluate(() => inspectGame.state.level), 2);
   await p.keyboard.press('r');
   console.log('Directory search, basement and balcony transitions passed.');
@@ -236,6 +238,7 @@ try {
     for (const [index, floor] of list.entries()) {
       await p.keyboard.press('e');
       await p.locator('#floors button').nth(index).click({ timeout: 7000 });
+      if (await p.evaluate(() => inspectGame.life.daily.type)) await p.keyboard.press('q');
       const pos = await p.evaluate(() => {
         const { state, player, keys, simulate } = inspectGame;
         state.camYaw = Math.PI / 2;
@@ -336,8 +339,8 @@ try {
   assert.equal(lap.race, null, JSON.stringify(lap));
   assert.ok(lap.best);
   console.log('Drove through all nine checkpoints. Best time saved.');
-  await p.reload();
-  await p.waitForFunction(() => window.inspectGame);
+  await p.reload({ waitUntil: 'commit' });
+  await p.waitForFunction(() => window.inspectGame, null, { timeout: 90000 });
   assert.equal(await p.evaluate(() => inspectGame.state.index), 5);
   await p.keyboard.press('m');
   await p.locator('#restart').click();

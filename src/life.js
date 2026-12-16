@@ -1,3 +1,5 @@
+import { deliveryService } from './delivery.js';
+import { campusDay } from './day.js';
 import { passingSpace } from './pass.js';
 import { pocket } from './pocket.js';
 import { T, PI, group, cyl, ring, box, mesh, bake } from './kit.js';
@@ -29,7 +31,7 @@ const icons = {
 };
 const options = [
   ['order', '球隊補給', '找小澄接任務', '#ffc852'],
-  ['shop', '街口補給站', '到新育才門市買飲料', '#68dac2'],
+  ['shop', '街口補給站', '到新育才門市逛超商', '#68dac2'],
   ['ball', '五球挑戰', '體育館・抓準投籃時機', '#ff9562'],
   ['run', '跑道對決', '田徑場・踩節奏加速', '#7dcbff'],
   ['rest', '花園小歇', '坐下、看夕陽、拍照', '#9add89'],
@@ -174,12 +176,31 @@ export function campusLife(api) {
   }
   const chalk = chalkboard(api);
   const bag = drinks(hero);
-  const clerk = { x: 6.98, z: 33.99 };
+  const clerk = { x: 9.34, z: 35.742 };
   const npcs = [gate, team, clerk].map((spot, k) => {
-    const a = person(false, [0xe56639, 0x176291, 0x148969][k], k + 1);
+    const a = person(false, [0xe56639, 0x176291, 0x126e57][k], spot === clerk ? 2 : k + 1);
     a.root.position.set(spot.x, 0.051, spot.z);
-    a.root.rotation.y = spot === clerk ? 0 : PI;
+    a.root.rotation.y = PI;
     if (spot === clerk) {
+      for (const [y, color] of [
+        [0.535, 0xe86429],
+        [0.515, 0xfff8d8],
+      ]) {
+        for (let j = -5; j <= 5; j++) {
+          const angle = j * 0.196;
+          box(
+            a.chest,
+            0.223 * Math.sin(angle),
+            y,
+            -0.02 - 0.129 * Math.cos(angle),
+            0.046,
+            0.02,
+            0.01,
+            color,
+            -angle
+          );
+        }
+      }
       box(a.chest, -0.106, 0.464, -0.156, 0.107, 0.065, 0.018, 0xf1f3e8);
       box(a.chest, -0.105, 0.471, -0.166, 0.074, 0.018, 0.006, 0xea7b42);
     }
@@ -193,7 +214,17 @@ export function campusLife(api) {
   let bonus = 0,
     current = null,
     snapPending = false;
-  const bus = transit(api, card);
+  const daily = campusDay({
+    ...api,
+    card,
+    show,
+    info,
+    persist,
+    boost: (seconds) => {
+      bonus += seconds;
+    },
+  });
+  const bus = transit({ ...api, info, persist }, card);
   const games = challenges({
     ...api,
     finish,
@@ -206,10 +237,10 @@ export function campusLife(api) {
   const session = {
     ...games,
     get type() {
-      return bus.trip ? 'bus' : games.type;
+      return bus.trip ? 'bus' : daily.type || games.type;
     },
-    render: () => bus.render() || games.render(),
-    rotate: (x, y) => (bus.trip ? bus.rotate(x, y) : games.rotate(x, y)),
+    render: () => bus.render() || daily.render() || games.render(),
+    rotate: (x, y) => (bus.trip ? bus.rotate(x, y) : daily.type ? daily.rotate(x, y) : games.rotate(x, y)),
   };
   const food = streetFood({
     ...api,
@@ -220,7 +251,18 @@ export function campusLife(api) {
       bonus += seconds;
     },
   });
+  const delivery = deliveryService({
+    ...api,
+    info,
+    persist,
+    card,
+    boost: (seconds) => {
+      bonus += seconds;
+    },
+  });
   const phone = pocket({
+    delivery,
+    timetable: bus.timetable,
     food,
     startBus: bus.open,
     ...api,
@@ -264,7 +306,7 @@ export function campusLife(api) {
       list.append(b);
     }
     el.append(list);
-    list.firstChild.focus({ preventScroll: true });
+    list.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
   }
   function hub() {
     if (state.race || state.driving) {
@@ -440,17 +482,14 @@ export function campusLife(api) {
       ]);
     choices.push(
       [
-        bonus > 0 ? '補給效果中' : info.points < 5 ? '點數不足，參加活動可賺點' : '買一杯冰茶　−5 點',
+        '進店選購',
         () => {
-          if (bonus > 0 || info.points < 5) return;
-          info.points -= 5;
-          bonus = 60;
-          persist();
           menu();
-          sfx(450, 0.22, 0.1, 981);
-          toast('自由奔跑加速 60 秒');
+          state.camYaw = PI;
+          state.view = 3;
+          state.pitch = -0.08;
+          toast('往前走進自動門，靠近貨架拿商品');
         },
-        bonus > 0 || info.points < 5,
       ],
       ['離開', close]
     );
@@ -459,7 +498,7 @@ export function campusLife(api) {
       '新育才門市　／　' + info.points + ' 點',
       info.stage === 1
         ? '小澄訂的兩杯都裝好了！要現在拿走嗎？'
-        : '冰茶能讓你在自由探索時跑得更快，持續一分鐘。比賽時效果暫停。',
+        : '走進自動門，靠近冷藏櫃、麵包架或走道端架拿商品。到收銀台前的綠色地貼排隊，輪到你再付款。',
       choices
     );
   }
@@ -589,7 +628,7 @@ export function campusLife(api) {
     if (state.overview || session.type || state.race) return null;
     const steps = api.stair.action();
     if (steps) return steps;
-    const priority = phone.nearby();
+    const priority = delivery.nearby() || phone.nearby();
     if (priority) return priority;
     if (state.driving)
       return !state.rideGoal && Math.abs(car.v) < 0.5
@@ -597,10 +636,14 @@ export function campusLife(api) {
           ? ['更換車色', customize]
           : ['切換載具', api.openGarage]
         : null;
+    const study = daily.study.nearby(current ? chalk.edit : null);
+    if (study) return study;
     if (current) return ['在 ' + current.code + (current.whiteboard ? ' 白板寫字' : ' 黑板寫字'), chalk.edit];
     if (state.level !== 1) return null;
     const { x, z } = player;
     if (distance(player, gate) < 3.4) return [info.stage ? '查看補給任務' : '和小澄說話', order];
+    const shopping = daily.market.nearby();
+    if (shopping) return shopping;
     if (x > 3 && x < 11.24 && z > 30.08 && z < 34.66)
       return [info.stage === 1 ? '領取球隊飲料' : '街口補給站', shopMenu];
     if (distance(player, team) < 3.86) return [info.stage === 2 ? '交給阿岳' : '和阿岳說話', captain];
@@ -629,7 +672,9 @@ export function campusLife(api) {
   }
   function step(dt) {
     bus.step(dt);
+    delivery.step(dt);
     if (bus.trip) return;
+    if (daily.type) return daily.step(dt);
     phone.jobs.step(dt);
     if (session.type) {
       session.step(dt);
@@ -640,7 +685,9 @@ export function campusLife(api) {
   }
   function update(dt, time) {
     bus.update();
+    daily.market.update(dt, time);
     const playing = !!session.type;
+    delivery.update(dt, time, playing);
     phone.update(dt, time, playing);
     const home = state.level === 1 && !state.overview;
     const here = room();
@@ -652,14 +699,22 @@ export function campusLife(api) {
         const reach = Math.max(0, 1 - d / 0.92);
         a.root.position.x = spot.x + reach * (spot === team ? -1 : 1);
         if (spot === clerk) a.root.position.x = spot.x - reach * 0.76;
-        a.root.visible = d < 67 && (!playing || spot === team);
+        a.root.visible = d < 67 && (!playing || spot === team || (spot === clerk && daily.type === 'queue'));
         halo.visible = a.root.visible && !playing && d < 22 && spot !== clerk;
         if (!a.root.visible) continue;
-        const ang = d < 8 ? Math.atan2(spot.x - player.x, spot.z - player.z) : spot === clerk ? 0 : PI;
+        const ang = d < 8 ? Math.atan2(spot.x - player.x, spot.z - player.z) : PI;
         a.root.rotation.y +=
           Math.atan2(Math.sin(ang - a.root.rotation.y), Math.cos(ang - a.root.rotation.y)) *
           Math.min(1, dt * 6.4);
         a.pose(dt, 0, 0, time);
+        if (spot === clerk && daily.type === 'queue') {
+          const scan = daily.market.scanning();
+          a.limbs[0].arm.rotation.x = 0.35 + 0.66 * scan;
+          a.limbs[0].elbow.rotation.x = 0.58 - 0.22 * scan;
+          a.limbs[1].arm.rotation.x = 0.28 + 0.17 * scan;
+          a.limbs[1].elbow.rotation.x = 0.64;
+          a.head.rotation.x = -0.094 - 0.181 * scan;
+        }
         if (halo.visible) {
           const lift = 0.35 + 0.23 * Math.sin(time * 3);
           icon.position.y = 2.12 + 0.069 * Math.sin(time * 3);
@@ -738,6 +793,8 @@ export function campusLife(api) {
   if (info.stage !== 1 && info.stage !== 2) info.stage = 0;
   return {
     phone,
+    daily,
+    openMarket: () => go('shop'),
     bus,
     show,
     customize,
@@ -754,6 +811,7 @@ export function campusLife(api) {
     },
     control(code) {
       if (bus.trip) return bus.control(code);
+      if (daily.type) return daily.control(code);
       if (code === 'Escape' || code === 'KeyR') session.stop();
       else if (session.type === 'catch') {
         const k = { KeyA: -1, KeyS: 0, KeyD: 1, ArrowLeft: -1, ArrowDown: 0, ArrowRight: 1 }[code];

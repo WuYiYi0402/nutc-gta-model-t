@@ -13,7 +13,7 @@ import {
 } from './busWalk.js';
 import { PI, clamp } from './kit.js';
 import { platforms, stationNames, platform, arrival } from './transitPlan.js';
-import { busRider } from './busRider.js';
+import { busRider, passengerExchange } from './busRider.js';
 import { traffic } from './traffic.js';
 import { hit } from './nav.js';
 export function transit(api, card) {
@@ -39,6 +39,55 @@ export function transit(api, card) {
   const flow = traffic(api);
   const pov = passengerView(api.scene, view.camera);
   const rider = busRider(api.scene);
+  const exchange = passengerExchange(flow.buses);
+  const { info, persist } = api;
+  const fare = 10;
+  if (!Number.isSafeInteger(info.balance) || info.balance < 0) info.balance = 100;
+  if (!Number.isSafeInteger(info.departure)) info.departure = 0;
+  const number = (n) => String(n).padStart(2, '0');
+  function timetable() {
+    const relief = info.points === 0 && info.balance < fare;
+    const topUp = () => {
+      if (!relief && info.points < 1) return;
+      if (!relief) info.points--;
+      info.balance += relief ? fare : 20;
+      persist();
+      sfx(757, 0.16, 0.13, 1050);
+      timetable();
+    };
+    card(
+      '電子票證　$' + info.balance,
+      '6 路　／　模擬班次與票價　·　持有 ' + info.points + ' 點',
+      '上車扣 $' +
+        fare +
+        '，下車刷卡不再扣款。選方向查看接下來三班車，選定後前往站牌。' +
+        (info.balance < fare ? ' 餘額不足，請先加值。' : ''),
+      [
+        [relief ? '領取一趟乘車補助' : '加值 $20　−1 點', topUp, !relief && !info.points],
+        ...[1, -1].map((dir) => {
+          const p = platform(dir, 1);
+          return [(dir > 0 ? '對街' : '校側') + '　往' + p.next, () => schedule(p), info.balance < fare];
+        }),
+        ['返回街上', () => menu()],
+      ],
+      'transit'
+    );
+  }
+  function schedule(p) {
+    card(
+      '往' + p.next,
+      '6 路　／　國立臺中科技大學　·　模擬班表',
+      '倒數是車輛從模擬起點發車的時間。發車後仍有一段車程，記得提前招手。',
+      [
+        ...[0, 12, 24].map((delay, i) => [
+          '第 ' + number(info.departure + i + 1) + ' 班　' + (delay ? delay + ' 秒後發車' : '最近一班'),
+          () => start(p, true, delay, i + 1),
+        ]),
+        ['返回票證', timetable],
+      ],
+      'transit'
+    );
+  }
   let trip = null;
   function put(id, value) {
     const el = $(id);
@@ -93,14 +142,18 @@ export function transit(api, card) {
     }
     return ['搭 6 路往' + p.next, () => start(p)];
   }
-  function start(p, jump = false) {
+  function start(p, jump = false, delay = 0, advance = 1) {
     if (!p?.next || trip || state.driving || state.race || state.rideGoal) return;
+    if (info.balance < fare) return timetable();
+    info.departure += advance;
+    persist();
     if (jump) visit(arrival(p));
     else menu();
-    const bus = flow.demand(p);
+    const bus = flow.demand(p, delay);
     trip = {
       bus,
       origin: p,
+      charged: false,
       before: {
         x: player.x,
         z: player.z,
@@ -198,7 +251,7 @@ export function transit(api, card) {
     route();
     menu();
     if (paid) {
-      toast(p.name + '　·　下車刷卡成功　·　模擬票證 $0');
+      toast(p.name + '　·　下車刷卡成功　·　餘額 $' + info.balance);
     } else toast('已離開候車處');
   }
   function change(stage) {
@@ -254,6 +307,8 @@ export function transit(api, card) {
       faceDoor(trip);
     } else if (stage === 'miss') {
       const p = trip.origin;
+      info.departure++;
+      persist();
       trip.bus = flow.demand(p);
       trip.hailed = !trip.bus.pending;
       trip.missedHail = false;
@@ -323,6 +378,11 @@ export function transit(api, card) {
       q.tap.t += dt;
       if (!q.tap.accepted && q.tap.t >= 0.42) {
         q.tap.accepted = true;
+        if (q.tap.index === 0 && !q.charged) {
+          info.balance -= fare;
+          q.charged = true;
+          persist();
+        }
         chime();
       }
       if (q.tap.t >= 1.02) {
@@ -345,7 +405,7 @@ export function transit(api, card) {
       if (!q.hailed && v.bypass === q.origin && (v.x - q.origin.bay) * v.dir > 11) {
         q.missedHail = true;
         change('miss');
-      } else if (v.at === q.origin && v.doors === 1) {
+      } else if (v.at === q.origin && v.doors === 1 && v.dwell >= 3.38) {
         change('ready');
         announce('六路，往' + q.origin.dest);
       }
@@ -420,7 +480,11 @@ export function transit(api, card) {
     put('busSeat', seat ? '站起來' : chair?.side === 2 ? '坐左側' : '坐右側');
 
     if (stage === 'wait') {
-      if (v.pending) {
+      if (v.dispatch > 0) {
+        tip = Math.ceil(v.dispatch) + ' 秒後發車　·　' + (hailed ? '已預約停靠' : '可提前招手');
+        if (!hailed) action = '招手攔車';
+      } else if (v.at === origin && v.doors === 1) tip = '乘客上下車中';
+      else if (v.pending) {
         tip = '距站牌 ' + Math.ceil(meters) + ' m　·　請提早招手';
         action = '招手攔車';
       } else if (!hailed) tip = '來不及招手　·　這班車將通過';
@@ -488,9 +552,12 @@ export function transit(api, card) {
       }
     }
     if (hand) {
-      tip = hand.accepted ? '刷卡成功 · 模擬票證 $0' : '正在感應票卡';
+      tip = hand.accepted
+        ? (hand.index === 0 ? '扣款 $' + fare : '下車成功') + ' · 餘額 $' + info.balance
+        : '正在感應票卡';
       action = '';
     }
+    put('busMeta', number(info.departure) + ' 班 · 餘 $' + info.balance + '（模擬）');
     put('busStop', stop.name);
     put('busPhase', title);
     put('busInfo', tip);
@@ -545,6 +612,7 @@ export function transit(api, card) {
     control,
     nearby,
     open,
+    timetable,
     flow,
     start,
     tap(x, y) {
@@ -567,6 +635,7 @@ export function transit(api, card) {
     },
     update() {
       flow.render(trip);
+      exchange(trip);
       rider.draw(player);
     },
     get trip() {

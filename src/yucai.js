@@ -316,7 +316,15 @@ export function upperShops(b, w, h, pitch, levels, index, { ac, marquee, blade, 
     }
     ac(b, 2.882, 5.149, 0.634);
     box(b, 0, 4.896, 0.74, 4.232, 0.589, 0.273, 0x1d2021);
-    for (let j = 0; j < 15; j++) box(b, (j - 7) * 0.254, 4.91, 0.889, 0.159, 0.036, 0.02, 0x4c9365);
+    panel(
+      b,
+      0,
+      4.896,
+      0.88,
+      4.123,
+      0.473,
+      label('歡 迎 光 臨     新 育 才 門 市', '#16231d', '#7adf6f', 8.7, { width: 512, glow: 0.63 })
+    );
     for (let j = 0; j < 2; j++) {
       const y = 9.115 + j * 3.162;
       for (let k = 0; k < 4; k++) box(b, 2.823 + k * 0.155, y, 0.323, 0.044, 1.852, 0.073, 0xb5b3a4);
@@ -382,38 +390,12 @@ export function market(b, w, { dusk, marquee }) {
     panel(b, x + 0.124 * s, 5.034, 1.59, 1.328, 1.328, badge, (s * PI) / 2);
   }
   box(b, x, 5.034, 1.59, 0.241, 1.35, 1.35, 0x186044);
-  panel(b, 0.355, 3.736, 0.668, 1.193, 1.193, badge);
+  panel(b, 0, 3.736, 0.678, 1.122, 1.122, badge);
   const edge = w * 0.5 - 0.487;
   box(b, edge, 1.55, 0.055, 0.933, 2.98, 0.264, 0x483b31);
   for (let k = 0; k < 28; k++) box(b, edge, 0.171 + k * 0.104, 0.222, 0.964, 0.068, 0.112, 0xb88a55);
   for (let i = 0; i < 11; i++) box(b, 0, 2.955, -0.478 - i * 0.303, w - 0.582, 0.028, 0.034, 0x918e82);
   marquee(b, -w * 0.285, 2.721, 0.279, w * 0.39, 0.479, 'CITY   CAFE', '#20629b', '#fff4cd');
-  for (let i = 0; i < 2; i++) {
-    const bnr = group(b, -2.855 + i * 5.779, 0, -3.857);
-    box(bnr, 0, 1.831, 0, 1.21, 1.372, 0.057, 0xf3edd1);
-    panel(
-      bnr,
-      0,
-      2.178,
-      0.037,
-      1.151,
-      0.547,
-      label(i ? '鮮 食' : '現 磨', '#a53420', '#fff8da', 2, { width: 256 })
-    );
-    for (let j = 0; j < 3; j++) {
-      box(
-        bnr,
-        (j - 1) * 0.35,
-        1.519,
-        0.044,
-        0.238,
-        0.441,
-        0.034,
-        [0xa47350, 0x396764, 0xd0a772][(j + i) % 3]
-      );
-      box(bnr, (j - 1) * 0.35, 1.753, 0.058, 0.266, 0.047, 0.05, 0xffffff);
-    }
-  }
   // Roadside yellow crossing sign beside the slatted end column.
   const sign = mat(0xffffff, {
     alphaTest: 0.5,

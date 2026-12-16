@@ -5,7 +5,7 @@ import { createFleet } from './fleet.js';
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
-const names = ['19 號外套', '短髮同學', '眼鏡同學', '馬尾同學'];
+const names = ['魔方同學', '短髮同學', '眼鏡同學', '馬尾同學'];
 const people = withSeed(1919, () => [
   person(),
   ...[0xe56639, 0x176291, 0x148969].map((c, i) => person(false, c, i + 1)),
@@ -81,8 +81,8 @@ let selected = 0,
   time = 0,
   paused = matchMedia('(prefers-reduced-motion:reduce)').matches,
   spinning = false;
-let yaw = 0.43,
-  pitch = 0.032,
+let yaw = 0.58,
+  pitch = 0.078,
   zoom = 1,
   near = 1,
   goal = 1,
@@ -119,8 +119,8 @@ function frame(i) {
   view = i;
   goal = i === 0 ? 1 : 0;
   zoom = 1;
-  targetYaw = i === 2 ? PI - 0.28 : i === 0 ? 0.43 : action === 2 ? -1.13 : action === 3 ? 0.94 : -0.22;
-  targetPitch = i === 0 ? 0.032 : 0.072;
+  targetYaw = i === 2 ? PI - 0.28 : i === 0 ? 0.58 : action === 2 ? -1.13 : action === 3 ? 0.94 : -0.22;
+  targetPitch = i === 0 ? 0.078 : 0.072;
   mark('#views', view);
 }
 function choose(i, k) {
@@ -130,6 +130,7 @@ function choose(i, k) {
       fleet = createFleet(scene);
       scene.add(fleet.root);
       fleet.select('scooter');
+      fleet.wear();
     }
     fleet.move(0, 0, 0, true);
   }

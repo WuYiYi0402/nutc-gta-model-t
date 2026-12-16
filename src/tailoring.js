@@ -34,7 +34,7 @@ function section(rows, y) {
     t = clamp((y - a[0]) / (b[0] - a[0]), 0, 1);
   return [1, 2, 3, 4].map((k) => (a[k] || 0) * (1 - t) + (b[k] || 0) * t);
 }
-function cloth(g, rows, c, n = 14, folds = 0, detail = 1) {
+function cloth(g, rows, c, n = 14, folds = 0, detail = 1, drape = null) {
   const v = [],
     idx = [],
     col = [];
@@ -65,7 +65,7 @@ function cloth(g, rows, c, n = 14, folds = 0, detail = 1) {
       if (folds === 1) tone -= 0.16 * bell(side - 1, 0.113) * bell(u - 0.721, 0.288);
     }
     if (record) col.push(tone, tone, tone);
-    return [x + (w + raise + wave) * sx, y, z + (d + raise + wave) * sz];
+    return [x + (w + raise + wave) * sx, drape ? drape(y, a) : y, z + (d + raise + wave) * sz];
   }
   for (const [j, y] of levels.entries())
     for (let k = 0; k < n; k++) {
@@ -129,37 +129,108 @@ function badge(g, point, ink, y1, y2, start, end) {
     }
   surface(g, v, idx, ink, uv).castShadow = false;
 }
-const crest = mat(0xffffff, {
-  map: canvas(256, 256, (c, w) => {
-    c.textAlign = 'center';
+// A soft ink print laid directly over the curved left chest. The small
+// lettering in the reference is indistinct, so use the campus initials.
+const cubePrint = mat(0xffffff, {
+  map: canvas(384, 384, (c) => {
+    const palette = ['#efbb42', '#f8e8ce', '#e87038', '#3aaca1', '#92bedc', '#d3523d'];
+    c.translate(191, 206);
+    c.rotate(-0.124);
     c.lineJoin = 'round';
-    c.font = '900 226px Georgia,serif';
-    for (const [width, tint] of [
-      [26, '#15233d'],
-      [16, '#ffecc7'],
-      [5, '#132440'],
-    ]) {
-      c.strokeStyle = tint;
-      c.lineWidth = width;
-      c.strokeText('N', w / 2, 207);
-    }
-    c.fillStyle = '#192b47';
-    c.fillText('N', w / 2, 207);
-    c.strokeStyle = '#ffffff34';
-    c.lineWidth = 1.6;
-    c.globalCompositeOperation = 'source-atop';
-    for (let i = -60; i < 125; i++) {
+    c.lineWidth = 3;
+    c.strokeStyle = '#d58654';
+    c.strokeRect(-127, -114, 254, 228);
+    c.fillStyle = '#dd865d';
+    c.textAlign = 'center';
+    c.font = 'bold italic 24px Georgia,serif';
+    c.fillText('Campus   NUTC', 0, -133);
+    c.font = 'bold 14px Arial,sans-serif';
+    c.fillText('◆    T A I C H U N G    ◆', 0, 143);
+    for (let side = 0; side < 2; side++) {
       c.beginPath();
-      c.moveTo(i * 4, 0);
-      c.lineTo(i * 4 - 90, w);
+      c.ellipse(side ? 133 : -133, 5, 13, 44, side ? -0.43 : 0.43, 0, TAU);
       c.stroke();
     }
+    const face = (x, y, xx, xy, yx, yy, pattern) => {
+      c.save();
+      c.transform(xx, xy, yx, yy, x, y);
+      for (let i = 0; i < 9; i++) {
+        const a = i % 3,
+          b = Math.floor(i / 3);
+        c.fillStyle = palette[pattern[i]];
+        c.fillRect(a + 0.055, b + 0.055, 0.89, 0.89);
+      }
+      c.restore();
+    };
+    face(0, -117, 36, 16, -34, 14, [2, 0, 1, 4, 1, 5, 1, 0, 3]);
+    face(-102, -75, 36, 16, 0, 35, [0, 1, 4, 3, 0, 1, 1, 2, 3]);
+    face(6, -27, 34, -14, 0, 35, [5, 0, 4, 1, 3, 2, 4, 1, 0]);
   }),
-  alphaTest: 0.38,
-  side: T.DoubleSide,
+  transparent: true,
+  alphaTest: 0.12,
 });
-export function jacketBody(g, { hero, skin, coat, varsity, style }) {
-  const n = hero ? 44 : 16;
+
+function crewNeck(g, coat, skin) {
+  // Map the skin and shirt edge to the same dipped neckline.
+  const drape = (y, a) => y + clamp(1 - Math.abs(y - 1.52) / 0.052, 0, 1) * (0.018 * Math.cos(a) - 0.009);
+  const point = cloth(
+    g,
+    [
+      [0.882, 0.205, 0.146],
+      [0.906, 0.21, 0.151],
+      [0.934, 0.209, 0.153],
+      [0.96, 0.216, 0.155],
+      [0.989, 0.214, 0.151],
+      [1.023, 0.219, 0.159],
+      [1.049, 0.215, 0.15],
+      [1.113, 0.208, 0.148, 0, -0.003],
+      [1.216, 0.208, 0.145, 0, -0.007],
+      [1.31, 0.222, 0.148, 0, -0.013],
+      [1.389, 0.23, 0.141, 0, -0.017],
+      [1.434, 0.227, 0.124, 0, -0.016],
+      [1.469, 0.209, 0.11, 0, -0.014],
+      [1.49, 0.161, 0.106, 0, -0.015],
+      [1.504, 0.128, 0.099, 0, -0.018],
+      [1.512, 0.106, 0.09, 0, -0.02],
+      [1.52, 0.089, 0.079, 0, -0.02],
+    ],
+    coat,
+    52,
+    1,
+    4,
+    drape
+  );
+  const seam = shade(coat, 1.57);
+  for (const y of [0.892, 0.897]) curve(g, point, -PI, PI, y, y, 0.00095, seam, 0.001, 54);
+  for (const s of [-1, 1]) {
+    curve(g, point, s * 1.51, s * 1.5, 0.894, 1.391, 0.001, shade(coat, 0.71), 0.0016, 40);
+    curve(g, point, s * 1.19, s * 1.54, 1.408, 1.519, 0.00148, seam, 0.002, 24);
+  }
+  cloth(
+    g,
+    [
+      [1.513, 0.088, 0.078, 0, -0.02],
+      [1.52, 0.089, 0.079, 0, -0.02],
+      [1.529, 0.077, 0.069, 0, -0.022],
+      [1.549, 0.066, 0.062, 0, -0.024],
+      [1.581, 0.062, 0.065, 0, -0.027],
+      [1.617, 0.056, 0.058, 0, -0.034],
+    ],
+    new T.MeshPhongMaterial({ color: skin, specular: 0x0f0f0f }),
+    52,
+    0,
+    3,
+    drape
+  );
+  piping(g, point, 1.512, 0.008, shade(coat, 0.79), 52);
+  curve(g, point, -PI, PI, 1.52, 1.52, 0.0023, coat, 0.001, 52);
+  curve(g, point, -PI, PI, 1.512, 1.512, 0.001, seam, 0.002, 52);
+  badge(g, point, cubePrint, 1.277, 1.427, PI + 0.15, PI + 0.84);
+}
+
+export function shirt(g, { hero, skin, coat, style }) {
+  if (hero) return crewNeck(g, coat, skin);
+  const n = 16;
   const point = cloth(
     g,
     [
@@ -181,7 +252,7 @@ export function jacketBody(g, { hero, skin, coat, varsity, style }) {
     coat,
     n,
     1,
-    hero ? 3 : 1
+    1
   );
   cloth(
     g,
@@ -192,16 +263,15 @@ export function jacketBody(g, { hero, skin, coat, varsity, style }) {
       [1.611, 0.052, 0.061, 0, -0.028],
       [1.647, 0.053, 0.052, 0, -0.034],
     ],
-    hero ? new T.MeshPhongMaterial({ color: skin, specular: 0x121111 }) : skin,
-    hero ? 28 : 14
+    skin,
+    14
   );
-  const seam = hero ? dark : shade(coat, 0.63);
-  const rib = hero ? dark : shade(coat, 0.544);
+  const rib = shade(coat, 0.544);
   for (const [y, w, d, h, c] of [
     [0.913, 0.196, 0.149, 0.051, rib],
-    [0.943, 0.196, 0.15, 0.011, hero ? milk : rib],
+    [0.943, 0.196, 0.15, 0.011, rib],
     [0.956, 0.197, 0.148, 0.016, rib],
-    [0.97, 0.198, 0.147, 0.011, hero ? coat : rib],
+    [0.97, 0.198, 0.147, 0.011, rib],
   ]) {
     cloth(
       g,
@@ -224,72 +294,27 @@ export function jacketBody(g, { hero, skin, coat, varsity, style }) {
     rib,
     n
   );
-  if (!hero) {
-    if (style % 2 === 0) curve(g, point, PI, PI, 0.973, 1.505, 0.0041, shade(coat, 0.43), 0.006, 24);
-    else {
-      // The gathered hood follows the back rather than intersecting the chin.
-      sweep(
-        g,
-        [
-          [-0.102, 1.503, -0.062, 0.017],
-          [-0.104, 1.448, 0.073, 0.044],
-          [0, 1.379, 0.123, 0.051],
-          [0.104, 1.448, 0.073, 0.044],
-          [0.102, 1.503, -0.062, 0.017],
-        ],
-        shade(coat, 0.84),
-        16,
-        7
-      );
-      for (const s of [-1, 1]) {
-        const a = PI + s * 0.21;
-        curve(g, point, a, PI + s * 0.32, 1.32, 1.502, 0.0032, milk, 0.007, 13);
-        ball(g, ...point(1.32, a, 0.007), 0.0043, 0.008, 0.0043, dark, 7);
-      }
-    }
-    return;
-  }
-  const threadGold = shade(coat, 0.68);
-  for (const [y, w, d, c] of [
-    [1.539, 0.089, 0.078, milk],
-    [1.526, 0.098, 0.086, coat],
-  ])
-    cloth(
+  if (style % 2 === 0) curve(g, point, PI, PI, 0.973, 1.505, 0.0041, shade(coat, 0.43), 0.006, 24);
+  else {
+    // The gathered hood follows the back rather than intersecting the chin.
+    sweep(
       g,
       [
-        [y - 0.003, w + 0.002, d + 0.002, 0, -0.019],
-        [y + 0.003, w, d, 0, -0.019],
+        [-0.102, 1.503, -0.062, 0.017],
+        [-0.104, 1.448, 0.073, 0.044],
+        [0, 1.379, 0.123, 0.051],
+        [0.104, 1.448, 0.073, 0.044],
+        [0.102, 1.503, -0.062, 0.017],
       ],
-      c,
-      36
+      shade(coat, 0.84),
+      16,
+      7
     );
-  for (let k = 0; k < 54; k++) {
-    const a = (TAU * k) / 54;
-    beam(
-      g,
-      V(0.196 * Math.sin(a), 0.891, 0.149 * Math.cos(a)),
-      V(0.198 * Math.sin(a), 0.935, 0.151 * Math.cos(a)),
-      0.00151,
-      0x2b3c53,
-      0.00138,
-      4
-    );
-  }
-  badge(g, point, varsity, 1.081, 1.426, -0.816, 0.816);
-  badge(g, point, crest, 1.305, 1.429, PI + 0.26, PI + 0.85);
-  const path = Array.from({ length: 46 }, (_, i) => [0.967 + i * (0.555 / 45), PI]);
-  strip(g, point, seam, path, 0.063, 0.006);
-  for (let i = 0; i < 7; i++) {
-    const p = point(1.008 + i * 0.077, PI, 0.01);
-    ball(g, ...p, 0.0089, 0.0089, 0.004, 0x8e5e2a, 10);
-    ball(g, p[0], p[1], p[2] - 0.0028, 0.0067, 0.0067, 0.003, 0xe7c28b, 9);
-  }
-  for (const s of [-1, 1]) {
-    curve(g, point, PI + 0.079 * s, PI + 0.079 * s, 0.974, 1.485, 0.00168, threadGold, 0.003, 36);
-    curve(g, point, PI + s * 0.511, PI + s * 1.04, 1.032, 1.165, 0.012, dark, 0.003, 16);
-    curve(g, point, PI + s * 0.55, PI + s * 1.07, 1.023, 1.156, 0.00245, milk, 0.007, 16);
-    curve(g, point, s * 1.27, s * 1.34, 1.004, 1.356, 0.0022, threadGold, 0.002, 17);
-    curve(g, point, s * 1.119, s * 0.424, 1.406, 1.508, 0.0026, threadGold, 0.003, 13);
+    for (const s of [-1, 1]) {
+      const a = PI + s * 0.21;
+      curve(g, point, a, PI + s * 0.32, 1.32, 1.502, 0.0032, milk, 0.007, 13);
+      ball(g, ...point(1.32, a, 0.007), 0.0043, 0.008, 0.0043, dark, 7);
+    }
   }
 }
 // Sample the complete garment in the upper joint's rest frame. Both sets of
@@ -306,75 +331,135 @@ function continuousCloth(top, fore, upper, lower, c, n, detail) {
     },
   ];
 }
+function shortSleeve(top, fore, s, coat, skin) {
+  // Overlap the sleeve and the exposed arm. The complete skin surface deforms
+  // around the same hinge that drives the player's hand when gripping bars.
+  const clothEdge = cloth(
+    top,
+    [
+      [-0.213, 0.081, 0.086, s * 0.042, 0.014],
+      [-0.201, 0.083, 0.087, s * 0.041, 0.014],
+      [-0.181, 0.082, 0.088, s * 0.039, 0.011],
+      [-0.148, 0.083, 0.089, s * 0.033, 0.011],
+      [-0.114, 0.081, 0.09, s * 0.029, 0.008],
+      [-0.069, 0.086, 0.093, s * 0.022, 0.007],
+      [-0.024, 0.081, 0.091, s * 0.015, 0.004],
+      [0.02, 0.072, 0.086, s * 0.007],
+      [0.05, 0.054, 0.073, -s * 0.005],
+      [0.068, 0.042, 0.048, -s * 0.031],
+      [0.078, 0.022, 0.027, -s * 0.055],
+    ],
+    coat,
+    30,
+    2,
+    3
+  );
+  for (const y of [-0.206, -0.201])
+    curve(top, clothEdge, -PI, PI, y, y, 0.00096, shade(coat, 1.5), 0.0018, 32);
+  curve(top, clothEdge, 0.1, 0.26, -0.203, 0.046, 0.0012, shade(coat, 0.73), 0.0017, 25);
+  cloth(
+    top,
+    [
+      [-0.583, 0.027, 0.031, s * 0.053, -0.022],
+      [-0.562, 0.034, 0.035, s * 0.053, -0.018],
+      [-0.526, 0.035, 0.038, s * 0.053, -0.014],
+      [-0.474, 0.04, 0.044, s * 0.056, -0.003],
+      [-0.402, 0.051, 0.057, s * 0.058, 0.01],
+      [-0.356, 0.055, 0.06, s * 0.057, 0.019],
+      [-0.326, 0.052, 0.056, s * 0.054, 0.024],
+      [-0.294, 0.049, 0.056, s * 0.053, 0.025],
+      [-0.261, 0.052, 0.058, s * 0.05, 0.019],
+      [-0.222, 0.057, 0.065, s * 0.045, 0.015],
+      [-0.173, 0.063, 0.071, s * 0.037, 0.012],
+    ],
+    skin,
+    26,
+    0,
+    3
+  );
+  if (s === -1) {
+    const strap = 0x18191f;
+    cloth(
+      fore,
+      [
+        [-0.251, 0.037, 0.04, 0, -0.038],
+        [-0.247, 0.0395, 0.042, 0, -0.038],
+        [-0.224, 0.041, 0.044, 0, -0.035],
+        [-0.221, 0.038, 0.041, 0, -0.035],
+      ],
+      strap,
+      28
+    );
+    const watch = group(fore, -0.039, -0.237, -0.036);
+    watch.rotation.z = PI / 2;
+    for (const [y, r, c] of [
+      [0, 0.024, strap],
+      [0.004, 0.022, 0x8c8d92],
+      [0.006, 0.02, 0x0e131d],
+    ]) {
+      cloth(
+        watch,
+        [
+          [y - 0.002, r, r],
+          [y + 0.001, r, r],
+        ],
+        c,
+        28
+      );
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = (i * TAU) / 12;
+      ball(watch, 0.017 * Math.sin(a), 0.007, 0.017 * Math.cos(a), 0.0011, 0.0007, 0.0011, 0xd0d3db, 6);
+    }
+    beam(watch, V(0, 0.008, 0), V(-0.013, 0.008, 0.007), 0.0009, 0xf3f4ee);
+    beam(watch, V(0, 0.008, 0), V(0.01, 0.008, 0.004), 0.0011, 0xf4a54e);
+    ball(watch, 0, 0.002, -0.024, 0.004, 0.004, 0.002, 0xb0b2b7, 9);
+  }
+}
+
 export function sleeves(top, fore, s, { hero, coat, skin }) {
-  const c = hero ? milk : coat,
-    n = hero ? 24 : 12;
-  const upper = [
-    [-0.317, 0.056, 0.059, s * 0.053, 0.019],
-    [-0.292, 0.071, 0.077, s * 0.053, 0.023],
-    [-0.242, 0.076, 0.082, s * 0.046, 0.02],
-    [-0.208, 0.073, 0.08, s * 0.041, 0.014],
-    [-0.15, 0.08, 0.086, s * 0.029, 0.01],
-    [-0.073, 0.083, 0.095, s * 0.023, 0.005],
-    [-0.014, 0.08, 0.094, s * 0.016, 0],
-    [0.033, 0.069, 0.086, s * 0.006],
-    [0.064, 0.05, 0.067, -s * 0.012],
-    [0.081, 0.021, 0.032, -s * 0.034],
-  ];
-  const lower = [
-    [-0.248, 0.052, 0.056, 0, -0.036],
-    [-0.229, 0.063, 0.064, s * 0.006, -0.034],
-    [-0.205, 0.069, 0.069, s * 0.004, -0.03],
-    [-0.192, 0.063, 0.069, s * 0.003, -0.026],
-    [-0.174, 0.069, 0.073, s * 0.006, -0.024],
-    [-0.122, 0.073, 0.076, s * 0.01, -0.016],
-    [-0.069, 0.072, 0.076, s * 0.008, -0.004],
-    [-0.021, 0.074, 0.077, s * 0.003, 0],
-    [0.019, 0.064, 0.065],
-    [0.032, 0.052, 0.053],
-  ];
-  if (!hero) {
+  if (hero) shortSleeve(top, fore, s, coat, skin);
+  else {
+    const c = coat,
+      n = 12;
+    const upper = [
+      [-0.317, 0.056, 0.059, s * 0.053, 0.019],
+      [-0.292, 0.071, 0.077, s * 0.053, 0.023],
+      [-0.242, 0.076, 0.082, s * 0.046, 0.02],
+      [-0.208, 0.073, 0.08, s * 0.041, 0.014],
+      [-0.15, 0.08, 0.086, s * 0.029, 0.01],
+      [-0.073, 0.083, 0.095, s * 0.023, 0.005],
+      [-0.014, 0.08, 0.094, s * 0.016, 0],
+      [0.033, 0.069, 0.086, s * 0.006],
+      [0.064, 0.05, 0.067, -s * 0.012],
+      [0.081, 0.021, 0.032, -s * 0.034],
+    ];
+    const lower = [
+      [-0.248, 0.052, 0.056, 0, -0.036],
+      [-0.229, 0.063, 0.064, s * 0.006, -0.034],
+      [-0.205, 0.069, 0.069, s * 0.004, -0.03],
+      [-0.192, 0.063, 0.069, s * 0.003, -0.026],
+      [-0.174, 0.069, 0.073, s * 0.006, -0.024],
+      [-0.122, 0.073, 0.076, s * 0.01, -0.016],
+      [-0.069, 0.072, 0.076, s * 0.008, -0.004],
+      [-0.021, 0.074, 0.077, s * 0.003, 0],
+      [0.019, 0.064, 0.065],
+      [0.032, 0.052, 0.053],
+    ];
     cloth(top, upper, c, n, 2);
     ball(fore, 0, 0, 0, 0.07, 0.072, 0.074, c, 9);
     cloth(fore, lower, c, n, 2);
-  }
-  const [p, p2] = hero ? continuousCloth(top, fore, upper, lower.slice(0, -2), c, n, 3) : [];
-  if (hero) {
-    for (const [y, h, color] of [
-      [-0.175, 0.023, coat],
-      [-0.137, 0.017, dark],
-      [-0.108, 0.005, 0xab9f89],
-    ]) {
-      piping(top, p, y, h, color, n);
-    }
-    curve(top, p, 0, 0, -0.231, 0.055, 0.0018, 0xc8bba3, 0.002, 20);
-  }
-  const band = hero ? dark : shade(coat, 0.58);
-  cloth(
-    fore,
-    [
-      [-0.289, 0.044, 0.046, 0, -0.043],
-      [-0.271, 0.048, 0.05, 0, -0.041],
-      [-0.235, 0.059, 0.061, 0, -0.035],
-    ],
-    band,
-    n
-  );
-  if (hero) {
-    for (const [y, w, c] of [
-      [-0.268, 0.051, coat],
-      [-0.252, 0.056, milk],
-    ])
-      cloth(
-        fore,
-        [
-          [y - 0.005, w, w + 0.002, 0, -0.04],
-          [y + 0.005, w + 0.002, w + 0.004, 0, -0.04],
-        ],
-        c,
-        n
-      );
-    curve(fore, p2, 0.31, 0.012, -0.229, -0.015, 0.00145, 0xbeb39c, 0.0018, 17);
+    const band = shade(coat, 0.58);
+    cloth(
+      fore,
+      [
+        [-0.289, 0.044, 0.046, 0, -0.043],
+        [-0.271, 0.048, 0.05, 0, -0.041],
+        [-0.235, 0.059, 0.061, 0, -0.035],
+      ],
+      band,
+      n
+    );
   }
   const palm = group(hero ? null : fore, 0, -0.276, -0.042);
   palm.rotation.x = 0.138;
@@ -480,7 +565,7 @@ export function trousers(thigh, shin, s, { hero, denim }) {
   }
   const [upper, lower] = continuousCloth(thigh, shin, thighRows, shinRows.slice(0, -1), denim, n, 4);
   const hem = shade(denim, 1.69);
-  const stitch = 0x88705a;
+  const stitch = shade(denim, 2.1);
   for (const [g, p, y1, y2] of [
     [thigh, upper, -0.39, -0.008],
     [shin, lower, -0.361, -0.026],
@@ -497,7 +582,7 @@ export function trousers(thigh, shin, s, { hero, denim }) {
     hem,
     24
   );
-  curve(shin, lower, -PI, PI, -0.372, -0.372, 0.0014, 0x384863, 0.005, 26);
+  curve(shin, lower, -PI, PI, -0.372, -0.372, 0.0014, stitch, 0.005, 26);
 
   badge(thigh, upper, shade(denim, 1.24), -0.126, -0.045, -0.58, 0.58);
   for (const side of [-1, 1]) {
@@ -510,8 +595,8 @@ export function trousers(thigh, shin, s, { hero, denim }) {
 export function sneakers(shoe, { hero }) {
   // Keep the heel, contact plane and toe pivot consistent with strideFoot.
   const n = hero ? 24 : 12,
-    red = 0x9a3827,
-    white = 0xf9efdc;
+    trim = 0x43434b,
+    white = hero ? 0xdedbd5 : 0xf9efdc;
   cloth(
     shoe,
     [
@@ -519,7 +604,7 @@ export function sneakers(shoe, { hero }) {
       [0.016, 0.073, 0.155, 0, -0.04],
       [0.022, 0.073, 0.155, 0, -0.04],
     ],
-    hero ? 0x633d31 : dark,
+    hero ? 0x24262c : dark,
     n
   );
   cloth(
@@ -544,14 +629,14 @@ export function sneakers(shoe, { hero }) {
       [0.151, 0.061, 0.076, 0, 0.006],
       [0.161, 0.057, 0.07, 0, 0.008],
     ],
-    hero ? 0xe5dbca : 0x464b54,
+    hero ? 0x282933 : 0x464b54,
     n
   );
   if (!hero) return;
   strip(
     shoe,
     upper,
-    red,
+    trim,
     [
       [0.047, 0],
       [0.065, 0],
@@ -570,7 +655,7 @@ export function sneakers(shoe, { hero }) {
       [0.15, 0.063, 0.081, 0, 0.006],
       [0.159, 0.06, 0.074, 0, 0.007],
     ],
-    red,
+    trim,
     n
   );
   cloth(
@@ -583,16 +668,16 @@ export function sneakers(shoe, { hero }) {
     n
   );
   for (const sign of [-1, 1]) {
-    curve(shoe, upper, sign * 1.16, sign * 2.05, 0.118, 0.055, 0.008, red, 0.002, 13);
-    curve(shoe, upper, sign * 1.49, sign * 2.31, 0.119, 0.059, 0.004, red, 0.002, 13);
-    curve(shoe, upper, sign * 1.008, sign * 1.833, 0.106, 0.05, 0.00127, 0x99796a, 0.0025, 10);
+    curve(shoe, upper, sign * 1.16, sign * 2.05, 0.118, 0.055, 0.008, trim, 0.002, 13);
+    curve(shoe, upper, sign * 1.49, sign * 2.31, 0.119, 0.059, 0.004, trim, 0.002, 13);
+    curve(shoe, upper, sign * 1.008, sign * 1.833, 0.106, 0.05, 0.00127, 0x5b5b63, 0.0025, 10);
   }
-  curve(shoe, upper, 2.018, TAU - 2.018, 0.071, 0.071, 0.00182, 0xbda991, 0.003, 19);
+  curve(shoe, upper, 2.018, TAU - 2.018, 0.071, 0.071, 0.00182, 0x69696c, 0.003, 19);
   for (let j = 0; j < 5; j++) {
     const y = 0.085 + 0.0129 * j;
     for (const sign of [-1, 1]) {
       const p = upper(y, PI + sign * 0.512, 0.003);
-      ball(shoe, ...p, 0.0066, 0.005, 0.005, 0x674f43, 7);
+      ball(shoe, ...p, 0.0066, 0.005, 0.005, 0x171820, 7);
       curve(shoe, upper, PI + sign * 0.515, PI - sign * 0.515, y, y + 0.01, 0.00346, white, 0.007, 11);
     }
   }

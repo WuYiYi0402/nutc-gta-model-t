@@ -61,3 +61,61 @@ export function busRider(scene) {
   }
   return { step, draw, blocksFront: () => elapsed > 0.16 };
 }
+
+// Walk the actual doorways in vehicle coordinates. Alternate riders at successive stops.
+export function passengerExchange(buses) {
+  const pairs = buses.map((v) =>
+    withSeed(840 + v.dir, () =>
+      [person(false, 0x955035, 1), person(false, 0x338475, 4)].map((a) => {
+        v.model.body.add(a.root);
+        a.root.visible = false;
+        a.root.name = '6 路換乘乘客';
+        return a;
+      })
+    )
+  );
+  return (trip) =>
+    buses.forEach((v, i) => {
+      const stop = v.at;
+      const secondBoarder = trip?.bus === v && trip.origin.index !== 1 && stop?.index === 1;
+      for (const [j, a] of pairs[i].entries()) {
+        const m = a.root;
+        const off = (v.index & 1) === j;
+        const t = stop ? v.dwell - 1.38 : -1;
+        // After pulling out, only keep the passenger who will alight at the next stop.
+        m.visible =
+          v.model.root.visible && (off ? !stop || t < 4.7 : !!stop && !!stop.next && !secondBoarder);
+        if (!m.visible) continue;
+        let x,
+          z,
+          yaw,
+          speed = 0;
+        if (off) {
+          const walk = clamp(t / 1.55, 0, 1),
+            turn = clamp((t - 1.55) / 3.2, 0, 1);
+          x = 2.085 + turn * 4.3 - 5.115 * (1 - v.aisle);
+          z = -0.35 - walk * 2.05;
+          yaw = (-PI / 2) * clamp((t - 1.38) / 0.41, 0, 1);
+          if (v.aisle < 1) {
+            yaw = (-PI / 2) * clamp((1 - v.aisle) * 9, 0, 1);
+            speed = 1.08;
+            z = -0.31;
+          }
+          if (t > 0 && stop) speed = 1.34;
+        } else {
+          const walk = clamp(t / 1.45, 0, 1),
+            turn = clamp((t - 1.64) / 1.16, 0, 1);
+          x = -4.47 + turn * 1.44;
+          z = -2.46 + walk * 2.08;
+          yaw = PI + (PI / 2) * clamp((t - 1.27) / 0.47, 0, 1);
+          speed = t > 0 && t < 2.8 ? 1.31 : 0;
+        }
+        m.position.set(x, 0.165 + 0.375 * clamp((z + 1.62) / 0.72, 0, 1), z);
+        m.rotation.y = yaw;
+        a.shadow.visible = z < -1.52;
+        a.pose(clamp(v.age - (a.lastAge ?? 0), 0, 0.08), speed, 0, v.age);
+        a.lastAge = v.age;
+        if (!off) a.limbs[1].arm.rotation.x += Math.max(0, 1 - Math.abs(t - 1.48) * 3) * 1.2;
+      }
+    });
+}

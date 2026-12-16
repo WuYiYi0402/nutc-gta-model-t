@@ -81,7 +81,7 @@ function plantedPose(actor, y, flex) {
     foot.rotation.x = 0;
   }
 }
-function sit(actor, time) {
+export function sit(actor, time) {
   actor.blink(time);
   plantedPose(actor, 0.67, 0);
   actor.chest.rotation.set(-0.077, 0, 0);

@@ -352,8 +352,30 @@ function decorateRoom(ctx, r) {
       );
     }
   }
-  const add = (id, a, c, ang = 0, dy = 0, sx = 1, sz = 1) =>
+  // Register the chair transforms before instancing, including scaled rows and rotated labs.
+  const classroom =
+    ['class', 'pc', 'lab', 'art', 'lang', 'lecture', 'talk', 'studio'].includes(t) || !!r.layout;
+  if (classroom) r.studySeats = [];
+  const add = (id, a, c, ang = 0, dy = 0, sx = 1, sz = 1) => {
     put(id, x + a * cos + c * sin, z - a * sin + c * cos, yaw + ang, dy, sx, sz);
+    if (!classroom) return;
+    const pc = /(PC|Mac)$/.test(id) || ['animation', 'pc', 'lang', 'study', 'office'].includes(id);
+    const single = /(Chair|Seat)$/.test(id) || ['redTask', 'bluePad', 'theater'].includes(id);
+    if (!pc && !single && !['oakDesk', 'campusDesk', 'desk', 'art', 'read'].includes(id)) return;
+    const offset = sz * (single ? 0 : id === 'statsPC' ? 0.532 : pc ? 0.46 : id === 'art' ? 0.58 : 0.408);
+    const u = a + offset * Math.sin(ang),
+      v = c + offset * Math.cos(ang);
+    r.studySeats.push({
+      x: ctx.b.x + x + u * cos + v * sin,
+      z: ctx.b.z + z - u * sin + v * cos,
+      u,
+      v,
+      dy,
+      yaw: yaw + ang,
+      pc: pc || t === 'pc',
+      display: pc ? { id, sx, sz, offset } : null,
+    });
+  };
   if (
     fitFacility({
       b,

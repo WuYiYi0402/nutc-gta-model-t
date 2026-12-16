@@ -1,3 +1,4 @@
+import { playerLook } from './playerLook.js';
 import { gripArm, reachable } from './busGrip.js';
 import { T, V, PI, clamp, group, box, ball, beam, panel, bake, canvas, font } from './kit.js';
 import { readers } from './busCabin.js';
@@ -6,14 +7,13 @@ const ease = (a, b, t) => {
   const k = clamp((t - a) / (b - a), 0, 1);
   return k * k * (3 - 2 * k);
 };
-const skin = 0xe4a080;
+const { skin } = playerLook;
 function hand(scene, wave) {
   const hand = group(scene);
   hand.visible = false;
 
-  beam(hand, V(0, -0.101, 0.032), V(0, -0.067, 0.017), 0.043, 0x1a3448, 0.037, 16);
-  beam(hand, V(0, -0.077, 0.022), V(0, -0.068, 0.017), 0.039, 0xf9eed3, 0.038, 16);
-  beam(hand, V(0, -0.069, 0.018), V(0, -0.016, 0), 0.029, skin, 0.036, 14);
+  beam(hand, V(0, -0.103, 0.032), V(0, -0.067, 0.017), 0.035, skin, 0.031, 16);
+  beam(hand, V(0, -0.069, 0.018), V(0, -0.016, 0), 0.031, skin, 0.036, 14);
   ball(hand, 0, -0.019, 0, 0.045, 0.057, 0.023, skin, 14);
   if (wave) {
     for (let j = 0; j < 4; j++) {
@@ -71,7 +71,7 @@ export function passengerView(scene, camera) {
     rot = new T.Quaternion();
   const axis = V(0, 1, 0);
   const sleeve = group(scene);
-  const forearm = beam(sleeve, V(0, 0, 0), V(0, 1, 0), 0.043, 0xf2aa22, 0.069, 16);
+  const forearm = beam(sleeve, V(0, 0, 0), V(0, 1, 0), 0.035, skin, 0.055, 16);
   forearm.castShadow = false;
   const wrist = V(),
     elbow = V();

@@ -89,7 +89,10 @@ try {
       else await p.keyboard.up('w');
       return snap;
     };
+    let expectedBalance = 100;
+    const balance = () => p.evaluate(() => inspectGame.life.info.balance);
     const enter = async () => {
+      assert.equal(await balance(), expectedBalance);
       const a = await move(-0.51, 'z');
       assert(a[0] === 'board' && a[2] >= -0.52, JSON.stringify(a));
       const still = await p.evaluate(() => {
@@ -103,6 +106,8 @@ try {
       assert(still, 'walking in must not start the ride without tapping a card');
       await action();
       await advance('ride', 3);
+      expectedBalance -= 10;
+      assert.equal(await balance(), expectedBalance);
       await use('busTurn', 'r');
       const m = await move(0.64);
       assert(m[1] > 0.62 && m[1] < 1.17, JSON.stringify(m));
@@ -139,6 +144,7 @@ try {
       assert(end.visible && !end.type && !end.inside && end.moved > 0.14, JSON.stringify(end));
       assert(Math.abs(end.x - at.x) < 10 && Math.abs(end.z - at.landing) < 0.25);
       assert.equal(end.points, 15);
+      assert.equal(await balance(), expectedBalance);
     };
     const hail = async () => {
       if (await p.evaluate(() => !!inspectGame.life.bus.trip.bus.pending)) await action();
@@ -148,6 +154,12 @@ try {
     assert.equal(await p.locator('#modal').isVisible(), false);
     assert.match(await p.locator('#nearby').textContent(), /臺中公園/);
     await menu();
+    // Start this case with a fresh approach even when a slow first draw left the bus in the bay.
+    await p.evaluate(() => {
+      const v = inspectGame.life.bus.flow.buses.find((bus) => bus.dir === 1);
+      v.index = 0;
+      v.at = null;
+    });
     await choose(0);
     const geometry = await p.evaluate(() =>
       inspectGame.life.bus.flow.buses.map(({ model, w }) => {

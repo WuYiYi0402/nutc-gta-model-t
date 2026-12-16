@@ -414,6 +414,11 @@ function boot() {
           ['W A S D', '駕駛'],
           ['Space', '手煞車'],
           ['E', auto.type.horn],
+          ...(auto.type.id === 'scooter'
+            ? [['X', '安全帽／停車']]
+            : auto.type.id === 'car'
+              ? [['X', '開關車門']]
+              : []),
           ['F', '下車'],
         ]
       : [
@@ -447,6 +452,7 @@ function boot() {
   }
   function reset() {
     stair.stop();
+    auto.resetGear();
     leaveUpper();
     state.level = 1;
     const wasRacing = !!state.race;
@@ -629,13 +635,19 @@ function boot() {
     stair.stop();
     interact();
     route();
-    toast(v.name + '　' + (gate ? '三民路正門　' : '') + 'E ' + v.horn + '　F 下車');
+    toast(
+      v.id === 'scooter'
+        ? 'X 戴安全帽　·　停穩按 X 立腳架'
+        : v.name + '　' + (gate ? '三民路正門　' : '') + 'E ' + v.horn + '　F 下車'
+    );
   }
   function needsGate(v) {
     return (!state.driving && !canEnter()) || carHits(car.x, car.z, car.yaw, v);
   }
   function openGarage() {
     if (state.race || state.rideGoal || life.phone.jobs.locked) return toast('請先完成或取消比賽、接送');
+    if (state.driving && auto.type.id === 'scooter' && !auto.parked)
+      return toast('請先靠邊停穩，按 X 立腳架');
     if (Math.abs(car.v) > 0.5) return toast('停穩後就能換車');
     if (state.overview || life.session.type) return;
     garage({
@@ -646,6 +658,36 @@ function boot() {
       paint: auto.type.id === 'car' && (state.driving || canEnter()) ? life.customize : null,
     });
   }
+  function vehicleAction() {
+    if (state.race || life.phone.jobs.locked || (!state.driving && !canEnter())) return;
+    if (auto.type.id === 'scooter' && state.driving) {
+      if (!auto.wearing || auto.parked) {
+        const label = auto.wearing ? '腳架已收起' : '已戴好安全帽，腳架收起';
+        auto.wear();
+        sfx(596, 0.1, 0.14);
+        toast(label);
+        return;
+      }
+      if (Math.abs(car.v) > 0.08) return toast('按住煞車，停穩後再立腳架');
+      if (car.z > 9.65 && car.z < 24.35) return toast('請先移到三民路兩側路邊');
+      car.v = 0;
+      auto.park();
+      sfx(212, 0.15, 0.14);
+      toast('已停車　F 下車');
+      return;
+    }
+    if (auto.type.id !== 'car') return;
+    if (Math.abs(car.v) > 0.05) return toast('停穩才能開車門');
+    const s = state.driving ? -1 : carLocal(player.x, player.z)[0] < 0 ? -1 : 1;
+    if (!auto.opened) {
+      const x = car.x + 1.87 * s * Math.cos(car.yaw),
+        z = car.z - 1.87 * s * Math.sin(car.yaw);
+      if (hit(blocks, x, z, 0.39) || life.bus.flow.collides(x, z, 0.39)) return toast('車門旁空間不足');
+    }
+    auto.door(auto.opened ? null : s);
+    sfx(146, 0.17, 0.17, 71);
+  }
+  $('vehicleAction').onclick = vehicleAction;
   function interact() {
     if (life.phone.jobs.locked) return;
     if (state.race) {
@@ -653,6 +695,7 @@ function boot() {
       return;
     }
     if (state.driving) {
+      if (auto.type.id === 'scooter' && !auto.parked) return toast('先按煞車停穩，按 X 立腳架，再下車');
       if (Math.abs(car.v) > 1.4) {
         toast('請先煞車再下車');
         return;
@@ -681,6 +724,8 @@ function boot() {
         Object.assign(player, { x, z, y: 0, vy: 0, vx: 0, vz: 0, deck: 0, yaw: car.yaw });
         car.v = 0;
         state.driving = false;
+        if (auto.type.id === 'car') auto.door(a < 0 ? -1 : 1, 1.11);
+        else auto.resetGear();
         lastRoute = null;
         hero.root.visible = true;
         state.pitch = -0.085;
@@ -699,6 +744,8 @@ function boot() {
       return;
     }
     state.view = Math.min(2, state.view);
+    if (auto.type.id === 'car')
+      auto.door(auto.opened || (carLocal(player.x, player.z)[0] < 0 ? -1 : 1), 0.89);
     state.driving = true;
     gateView = false;
     lastRoute = null;
@@ -947,12 +994,12 @@ function boot() {
       const b = placeAt(player);
       $('liftHeading').textContent = 'SANMIN　/　FLOORS';
       $('liftTitle').textContent = b.name;
-      $('liftTip').textContent = '樓層可直接切換。按 G 可搜尋教室門牌。室內尺寸與家具為推估。';
+      $('liftTip').textContent = '選樓後搭電梯，Q 可略過搭乘。按 G 可搜尋教室。';
       for (const f of Object.values(b.levels).sort((x, y) => y.i - x.i)) {
         const btn = document.createElement('button');
         btn.innerHTML = '<b>' + floorText(f.i) + '</b><span>' + f.desc + '</span>';
         btn.disabled = f.i === state.level;
-        btn.onclick = () => travel(f);
+        btn.onclick = () => life.daily.lift(f.i, b.name, () => travel(f));
         $('floors').append(btn);
       }
       menu('lift');
@@ -968,7 +1015,7 @@ function boot() {
       const btn = document.createElement('button');
       btn.innerHTML = '<b>' + i + 'F</b><span>' + libraryPlan.floors[i - 1] + '</span>';
       btn.disabled = state.level === i;
-      btn.onclick = () => chooseFloor(i);
+      btn.onclick = () => life.daily.lift(i, $('liftTitle').textContent, () => chooseFloor(i));
       $('floors').append(btn);
     }
     menu('lift');
@@ -1223,6 +1270,7 @@ function boot() {
     if (locked) toast('滑鼠環視　左鍵互動　L 解除');
   });
   const actions = {
+    KeyX: vehicleAction,
     KeyL: mouseLook,
     KeyN: () => life.phone.home(),
     KeyQ: () => life.interact(),
@@ -1270,7 +1318,7 @@ function boot() {
       }
       return;
     }
-    if (e.target === $('find') && e.code !== 'Escape') return;
+    if ((e.target === $('find') || e.target instanceof HTMLTextAreaElement) && e.code !== 'Escape') return;
     if (e.target === $('vantage') && e.code.startsWith('Arrow')) return;
     // Leave native checkbox, select and button controls available in the room directory.
     if (state.paused && !$('lifePane').hidden && $('lifePane').dataset.kind === 'garage') {
@@ -1514,6 +1562,7 @@ function boot() {
       c = car;
     const v = auto.type;
     if (fast && F >= 0) F = 1;
+    if (v.id === 'scooter' && (!auto.wearing || auto.parked)) F = 0;
     if (hand) c.v = approach(c.v, 0, dt * 25);
     else if (F)
       c.v = clamp(
@@ -1604,7 +1653,8 @@ function boot() {
     const aspect = camera.aspect;
     const corridor =
       !drive && idx === 3 && state.level > 1 && !['gym', 'male', 'female'].includes(upper?.f.b.id);
-    const inLobby = !drive && idx === 3 && state.level === 1 && placeAt(player);
+    const inLobby =
+      !drive && idx === 3 && state.level === 1 && (placeAt(player) || life.daily.market.inside());
     const climbing = stair.current() || stair.active;
     const fov = climbing
       ? 74 + Math.max(0, 1.25 - aspect) * 28
@@ -1651,8 +1701,10 @@ function boot() {
       ([, x, z, w, d]) =>
         Math.abs(p.x + end * dx - x) < w / 2 + 1.6 && Math.abs(p.z + end * dz - z) < d / 2 + 1.6
     );
-    const high = underRoof ? 3.21 : 11;
-    if (yOffset > 0 && underRoof) end = Math.min(end, Math.max(0.06, (high - targetY) / yOffset));
+    const inStore = life.daily.market.inside();
+    const high = inStore ? 2.74 : underRoof ? 3.21 : 11;
+    if (yOffset > 0 && (underRoof || inStore))
+      end = Math.min(end, Math.max(0.06, (high - targetY) / yOffset));
     // Retract immediately at a wall, ease back out after the doorway clears.
     cameraReach = calm.matches || end <= cameraReach ? end : end + (cameraReach - end) * Math.exp(-dt * 10);
     end = cameraReach;
@@ -1711,6 +1763,27 @@ function boot() {
     hide($('quest'), upstairs || !t);
     const inReach = !state.driving && canEnter();
     hide($('enter'), !inReach && !state.driving);
+    const scooter = auto.type.id === 'scooter' && state.driving;
+    const showAction =
+      scooter ||
+      (auto.type.id === 'car' &&
+        !state.race &&
+        !life.phone.jobs.locked &&
+        ((inReach && distance(player, car) < 3.85) || (state.driving && Math.abs(car.v) < 0.05)));
+    hide($('vehicleAction'), !showAction);
+    if (showAction)
+      put(
+        'vehicleLabel',
+        scooter
+          ? !auto.wearing
+            ? '戴安全帽'
+            : auto.parked
+              ? '收腳架'
+              : '立腳架停車'
+          : auto.opened
+            ? '關車門'
+            : '開車門'
+      );
     tag($('ride'), car.x, 1.965, car.z, inReach, true);
     if (state.driving ? Math.abs(car.v) > 3 : distance(player, initial) > 4) $('keys').classList.add('quiet');
     if (t && !upstairs) {
@@ -1765,6 +1838,7 @@ function boot() {
   }
   life = campusLife({
     stair,
+    floorY,
     sound,
     audio,
     auto,
@@ -1931,7 +2005,10 @@ function boot() {
             here === schools.zs &&
             (i === state.level || (i >= 10 && (Math.abs(state.level - i) <= 1 || i === 11)));
       beacon.visible = state.level === 1 && !state.race && !!state.goal;
-      if (indoors) {
+      if (life.daily.market.inside()) {
+        indoorLight.position.set(7.14, 2.84, 38.93);
+        indoorLight.intensity = state.phase === 2 ? 16 : 9.6;
+      } else if (indoors) {
         const light = state.phase === 2 ? 1.24 : 0.72;
         indoorLight.position.set(
           active().x,
@@ -1962,7 +2039,8 @@ function boot() {
   if (location.hash === '#activities') life.hub();
   if (location.hash === '#phone') life.phone.home();
   const destination = location.hash.slice(1);
-  if (destination === 'garage') openGarage();
+  if (destination === 'market') life.openMarket();
+  else if (destination === 'garage') openGarage();
   else if (destination.startsWith('ride-')) {
     const v = vehicles.find((v) => v.id === destination.slice(5));
     if (v) deploy(v);

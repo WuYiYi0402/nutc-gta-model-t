@@ -319,11 +319,17 @@ function blade(b, x, y, text, bg, fg = '#fff6db', w = 1.15, h = 4.28) {
 }
 function fascia(b, x, w, title, v) {
   if (title === '新育才店') {
-    box(b, x, 3.722, 0.404, w, 1.221, 0.447, 0xe7e3d3);
-    for (const [i, c] of [0xfd893b, 0x18755b, 0xd54935].entries())
-      box(b, x, 4.161 - i * 0.394, 0.633, w - 0.018, 0.289, 0.019, c);
-    for (let k = 0; k < 3; k++)
-      box(b, x, 1.325 + k * 0.106, -3.913, w - 0.367, 0.083, 0.02, [0xd4592e, 0x177456, 0xc03637][k]);
+    box(b, x, 3.722, 0.404, w, 1.221, 0.447, 0xebead9);
+    const stripes = canvas(1024, 144, (ctx, w, h) => {
+      ctx.fillStyle = '#fffef2';
+      ctx.fillRect(0, 0, w, h);
+      for (const [i, c] of ['#ea711e', '#007954', '#cd372a'].entries()) {
+        ctx.fillStyle = c;
+        for (const px of [0, w * 0.644]) ctx.fillRect(px, 9 + i * 45, w * 0.356, 34);
+      }
+    });
+    panel(b, x, 3.722, 0.642, w, 1.207, new T.MeshBasicMaterial({ map: stripes }));
+    for (const offset of [-0.61, 0.61]) box(b, x, 3.729 + offset, 0.653, w, 0.037, 0.044, steel);
     return;
   }
   if (title === '魚刺人雞蛋糕') return;
@@ -502,8 +508,10 @@ function arcade(g, b, obstacle, x, w, title, idx) {
   const dw = w / count;
   if (title) arcadeDetail(b, w, idx, back);
   const isTower = title === '上品大廈';
-  box(b, 0, 1.636, -back - 6.42, w, 3.273, 12.84, 0x665f56);
-  obstacle(x, shopsDepth + 6.42, w, 12.84, 3.26);
+  if (title !== '新育才店') {
+    box(b, 0, 1.636, -back - 6.42, w, 3.273, 12.84, 0x665f56);
+    obstacle(x, shopsDepth + 6.42, w, 12.84, 3.26);
+  }
   flat(
     b,
     0,
@@ -534,12 +542,13 @@ function arcade(g, b, obstacle, x, w, title, idx) {
       marquee(b, xx, 2.645, -0.108, dw - 0.63, 0.746, '租   店 面   租', '#ffeb82', '#a1262b');
       for (const t of [-1, 1]) ac(b, xx + t * 2.478, 3.751, 0.977);
     } else {
-      panel(b, xx, 1.511, -back + 0.013, dw - 0.218, 2.906, arcadeWindow(idx, tenant));
+      if (title !== '新育才店')
+        panel(b, xx, 1.511, -back + 0.013, dw - 0.218, 2.906, arcadeWindow(idx, tenant));
       const cut = isTower && j === 0 ? 3.301 : 0;
       fascia(b, xx + cut * 0.5, dw - cut - 0.027, tenant, idx);
     }
     for (const shift of [-1, 1]) box(b, xx + shift * 1.37, 2.979, -2.28, 0.14, 0.058, 1.769, lights);
-    box(b, xx, 0.128, -back + 0.129, dw - 0.053, 0.109, 0.441, 0x8b8279);
+    if (title !== '新育才店') box(b, xx, 0.128, -back + 0.129, dw - 0.053, 0.109, 0.441, 0x8b8279);
     blob(g, x - xx, 34.196, dw * 1.415, 1.716, 0.774, 0.093);
   }
 }
@@ -607,14 +616,6 @@ export function shopfronts(g, obstacle, road) {
     if (title === '新育才店') {
       market(b, width, { marquee, dusk });
       obstacle(x - width * 0.5 + 0.305, 29.217, 0.129, 0.129, 3.295);
-      for (const side of [-1, 1]) {
-        const f = group(b, side * 2.276, 0, -3.801);
-        box(f, 0, 0.487, 0, 1.113, 0.844, 0.429, 0x716d61);
-        box(f, 0, 1.015, 0, 1.076, 0.221, 0.42, 0xe9e5dc);
-        for (let j = 0; j < 5; j++)
-          box(f, -0.408 + j * 0.205, 1.23, 0, 0.163, 0.234, 0.206, j % 2 ? 0xb55336 : 0xdac290);
-        obstacle(x - side * 2.276, 34.311, 1.12, 0.438, 1.193);
-      }
     }
     if (i % 4 === 1) {
       for (const dir of [-1, 1]) {

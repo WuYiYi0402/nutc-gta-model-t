@@ -2,6 +2,8 @@
 // Head-local dimensions are in millimetres. Forward is -Z.
 import { T, TAU, PI, V, group, surface, ball, clamp, mat, canvas, bake, rand, withSeed } from './kit.js';
 
+import { cropHair, wireGlasses } from './playerLook.js';
+
 const base = [
   // Height, half-width, front and back of skull
   [-113, 2, -67, -60],
@@ -59,7 +61,7 @@ export function sweep(g, points, ink, sections = 12, sides = 6, squash = 1) {
   }
   return surface(g, vs, ids, ink, null, light);
 }
-function form(y, slim) {
+function form(y, shape) {
   let i = 1;
   while (i < base.length - 1 && y > base[i][0]) i++;
   const b = base[i - 1],
@@ -74,10 +76,33 @@ function form(y, slim) {
       (1 - t) *
       (c[0] - b[0]) *
       (((1 - t) * (c[k] - a[k])) / (c[0] - a[0]) - (t * (d[k] - b[k])) / (d[0] - b[0]));
-  return [at(1) * (1 - slim * bell(0, y + 87, 1, 42)), at(2), at(3)];
+  if (shape.player) {
+    // Broad cheek plane, rounder jaw and a shorter chin in profile.
+    return [
+      at(1) * (1 + 0.095 * bell(0, y + 72, 1, 37) + 0.041 * bell(0, y + 28, 1, 28)),
+      at(2) + 5.7 * bell(0, y + 105, 1, 17) - 1.95 * bell(0, y + 49, 1, 26),
+      at(3),
+    ];
+  }
+  return [at(1) * (1 - shape.taper * bell(0, y + 87, 1, 42)), at(2), at(3)];
 }
-function relief(x, y) {
+function relief(x, y, shape) {
   const u = Math.abs(x);
+  if (shape.player)
+    return (
+      4.3 * bell(u - 32, y + 6, 21, 11) -
+      2.9 * bell(u - 35, y - 10, 20, 7) -
+      5.1 * bell(u - 42, y + 39, 31, 35) -
+      1.6 * bell(u - 48, y + 66, 27, 30) -
+      7.9 * bell(x, y + 22, 10, 28) -
+      15.9 * bell(x, y + 38, 11.7, 10.9) -
+      9.7 * bell(u - 12.2, y + 43, 6.5, 6.8) +
+      2.3 * bell(x, y + 52, 3.6, 6.2) -
+      4.7 * bell(x, y + 65, 24, 15) +
+      2.5 * bell(u - 21, y + 67, 4.8, 5) -
+      3.3 * bell(x, y + 93, 23, 12) +
+      2.4 * bell(x, y + 80, 18, 5)
+    );
   return (
     6.4 * bell(u - 32, y + 6, 20, 13) -
     4 * bell(u - 34, y - 11, 21, 8) -
@@ -93,12 +118,12 @@ function relief(x, y) {
     3.6 * bell(x, y + 81, 17, 5)
   );
 }
-function depth(x, y, slim) {
-  const [w, f, b] = form(y, slim),
+function depth(x, y, shape) {
+  const [w, f, b] = form(y, shape),
     r = Math.max(0.00001, 1 - (x / w) ** 2);
-  return (f + b) / 2 + ((f - b) / 2) * r ** 0.315 + relief(x, y) * r;
+  return (f + b) / 2 + ((f - b) / 2) * r ** 0.315 + relief(x, y, shape) * r;
 }
-function sculpt(g, skin, slim, fine) {
+function sculpt(g, skin, shape, fine) {
   const vs = [],
     ids = [],
     tone = [];
@@ -106,14 +131,14 @@ function sculpt(g, skin, slim, fine) {
     levels = fine ? 79 : 29;
   for (let j = 0; j <= levels; j++) {
     const y = -113 + (231 * j) / levels,
-      [w, f, b] = form(y, slim);
+      [w, f, b] = form(y, shape);
     for (let k = 0; k < n; k++) {
       // Extra horizontal samples around the nose, without a seam on the cheeks.
       const a = (TAU * k) / n - 0.275 * Math.sin((TAU * k) / n);
       const x = w * Math.sin(a),
         u = Math.abs(x),
         c = Math.cos(a);
-      const z = c > 0 ? depth(x, y, slim) : (b + f - (b - f) * c) / 2;
+      const z = c > 0 ? depth(x, y, shape) : (b + f - (b - f) * c) / 2;
       vs.push(x, y, z);
       const shade = 1 - 0.34 * bell(0, y + 119, 1, 22) - 0.186 * bell(0, y - 65, 1, 36);
       const blush = c > 0 ? 0.086 * bell(u - 43, y + 33, 22, 16) + 0.08 * bell(x, y + 42, 16, 9) : 0;
@@ -194,7 +219,7 @@ const iris = withSeed(29241, () =>
     side: T.DoubleSide,
   })
 );
-function eyes(g, skin, hair, slim, fine) {
+function eyes(g, skin, hair, shape, fine) {
   const raw = [],
     uv = [],
     idx = [],
@@ -210,26 +235,28 @@ function eyes(g, skin, hair, slim, fine) {
     for (let k = 0; k <= n; k++) {
       const t = k / n,
         x = s * (16.5 + 31 * t);
-      const centre = -7.7 + 2.37 * t;
+      const centre = fine ? -8.37 + 2.35 * t : -7.7 + 2.37 * t;
       const a = Math.sin(PI * t) ** 0.74;
-      const y1 = centre + 5.72 * a,
-        y2 = centre - 3.82 * a;
+      const y1 = centre + (fine ? 4.35 : 5.72) * a,
+        y2 = centre - (fine ? 2.87 : 3.82) * a;
       // Keep the whites inset under the dark upper edge.
       for (let j = 0; j < 4; j++) {
         const y = y2 + ((y1 - y2) * j) / 3;
-        raw.push(x, y + 6, depth(x, y, slim) - 1.3 - a * (0.36 + 1.45 * Math.sin((j * PI) / 3)));
+        raw.push(x, y + 6, depth(x, y, shape) - 1.3 - a * (0.36 + 1.45 * Math.sin((j * PI) / 3)));
         uv.push(s === 1 ? t : 1 - t, clamp((y + 11.8) / 11.6, 0, 1));
         const p = offset + 4 * k + j;
         if (k && j) idx.push(p - 5, p - 4, p, p - 5, p, p - 1);
       }
-      top.push([x, y1, depth(x, y1, slim) - 1.83, 0.28 + 1.03 * a + 0.24 * t]);
-      bottom.push([x, y2, depth(x, y2, slim) - 1.16, 0.17 + 0.63 * a]);
-      fold.push([x, y1 + 3.75 * a, depth(x, y1 + 3.75 * a, slim) - 0.67, 0.1 + 0.37 * a]);
-      const bx = s * (14.5 + 39 * t),
-        by = 10.2 + 4.7 * Math.sin(t * PI * 0.904) - 3.18 * t * t;
-      brow.push([bx, by, depth(bx, by, slim) - 0.843, (1.21 + 2.24 * a) * (1 - 0.54 * t) + 0.66 * (1 - t)]);
+      top.push([x, y1, depth(x, y1, shape) - 1.83, 0.28 + 1.03 * a + 0.24 * t]);
+      bottom.push([x, y2, depth(x, y2, shape) - 1.16, 0.17 + 0.63 * a]);
+      fold.push([x, y1 + 3.75 * a, depth(x, y1 + 3.75 * a, shape) - 0.67, 0.1 + 0.37 * a]);
+      const bx = s * (fine ? 13.7 + 37.5 * t : 14.5 + 39 * t),
+        by = fine
+          ? 8.1 + 6.05 * Math.sin(t * PI * 0.75) - 1.27 * t * t
+          : 10.2 + 4.7 * Math.sin(t * PI * 0.904) - 3.18 * t * t;
+      brow.push([bx, by, depth(bx, by, shape) - 0.843, (1.21 + 2.24 * a) * (1 - 0.54 * t) + 0.66 * (1 - t)]);
     }
-    sweep(g, brow, hair, fine ? 17 : 7, 5, 0.42);
+    sweep(g, brow, fine ? 0x47302e : hair, fine ? 17 : 7, 5, 0.42);
     sweep(g, fold, lid, fine ? 16 : 6, 4, 0.57);
     for (const pt of top) pt[1] += 6;
     for (const pt of bottom) pt[1] += 6;
@@ -255,31 +282,55 @@ function eyes(g, skin, hair, slim, fine) {
   bake(look);
   return look;
 }
-function profile(g, skin, hair, slim, fine) {
+function profile(g, skin, hair, shape, fine) {
   const crease = tint(skin, 0.328);
   const line = [],
     lower = [],
     upper = [];
   for (let i = -10; i <= 10; i++) {
     const t = i / 10,
-      x = t * 23;
+      x = t * (fine ? 21 : 23);
     const r = Math.sqrt(1 - t * t),
-      y = -66.2 + 1.61 * t * t + 0.42 * Math.cos(t * PI * 2.5) * r;
-    const z = depth(x, y, slim);
-    line.push([x, y, z - 2.16, 0.36 + r * 0.395]);
+      y = fine
+        ? -65.86 - 1.45 * t * t + 0.44 * t + 0.35 * Math.cos(t * PI * 2.4) * r
+        : -66.2 + 1.61 * t * t + 0.42 * Math.cos(t * PI * 2.5) * r;
+    const z = depth(x, y, shape);
+    line.push([x, y, z - 2.16, 0.36 + r * (fine ? 1.85 * r : 0.395)]);
     upper.push([
       x,
-      y + 1.64 * r,
-      depth(x, y + 1.64 * r, slim) - 0.54,
+      y + (fine ? 3.14 : 1.64) * r,
+      depth(x, y + 1.64 * r, shape) - 0.54,
       0.14 + r * (1.57 + 0.77 * bell(Math.abs(t) - 0.28, 0, 0.2, 1)),
     ]);
-    lower.push([x, y - 2.17 * r, depth(x, y - 2.17 * r, slim) - 0.41, 0.12 + r * 2.68]);
+    lower.push([x, y - (fine ? 4.13 : 2.17) * r, depth(x, y - 2.17 * r, shape) - 0.41, 0.12 + r * 2.68]);
   }
-  sweep(g, upper, new T.Color(skin).lerp(new T.Color(0x853932), 0.69), fine ? 22 : 10, 7, 0.77);
+  sweep(
+    g,
+    upper,
+    new T.Color(skin).lerp(new T.Color(fine ? 0x8c3d40 : 0x853932), 0.69),
+    fine ? 22 : 10,
+    7,
+    0.77
+  );
   sweep(g, lower, new T.Color(skin).lerp(new T.Color(0xc25e58), 0.637), fine ? 22 : 10, 8, 0.88);
-  sweep(g, line, 0x68372f, fine ? 22 : 10, 5, 0.77);
+  sweep(g, line, fine ? 0x4e2928 : 0x68372f, fine ? 22 : 10, fine ? 7 : 5, 0.77);
+  if (fine) {
+    for (let i = 8; i <= 12; i++) {
+      const [x, y, z] = line[i];
+      ball(g, x, y + 0.65, z - 1.56, 1.73, 0.98, 0.58, 0xb49a8c, 7);
+    }
+    for (const [x, y, r] of [
+      [32, -54, 0.53],
+      [50, -44, 0.32],
+      [24, -59, 0.29],
+      [-38, -39, 0.34],
+      [29, 5, 0.31],
+    ]) {
+      ball(g, x, y, depth(x, y, shape) - 0.15, r, r * 1.18, r, 0x865349, 6);
+    }
+  }
   for (const s of [-1, 1]) {
-    ball(g, s * 9.8, -46.39, depth(9.8, -46.39, slim) - 0.19, 3.19, 1.27, 0.86, crease, 8).rotation.z =
+    ball(g, s * 9.8, -46.39, depth(9.8, -46.39, shape) - 0.19, 3.19, 1.27, 0.86, crease, 8).rotation.z =
       -s * 0.298;
     const ear = group(g, s * 76, -19, -4);
     ear.rotation.z = -s * 0.164;
@@ -314,12 +365,12 @@ function profile(g, skin, hair, slim, fine) {
     }
   }
 }
-function haircut(g, hair, style, fine, distant = false) {
+function haircut(g, hair, style, distant = false) {
   const bob = style === 1,
     tied = style === 3,
     side = style === 2;
-  const count = fine ? 64 : distant ? 12 : 26,
-    m = fine ? 16 : distant ? 6 : 9;
+  const count = distant ? 12 : 26,
+    m = distant ? 6 : 9;
   const v = [],
     idx = [],
     col = [];
@@ -358,14 +409,14 @@ function haircut(g, hair, style, fine, distant = false) {
     if (bob) ball(g, 0, -26, 48, 86, 80, 57, hair, 9);
     return;
   }
-  ball(g, 0, 107, 5, 44, 24.29, 53, hair, fine ? 22 : 12);
-  const n = fine ? 49 : 17;
+  ball(g, 0, 107, 5, 44, 24.29, 53, hair, 12);
+  const n = 17;
   // Crown to nape. A shallow curve changes direction around the part.
   for (let k = 0; k < n; k++) {
     const a = (k * TAU) / n,
       front = Math.cos(a);
     const end = rand(0.957, 1.043),
-      w = rand(5.18, 10.4) * (fine ? 1 : 1.45);
+      w = rand(5.18, 10.4) * 1.45;
     const path = [];
     for (const [t, r] of [
       [0.054, 0.09],
@@ -383,15 +434,11 @@ function haircut(g, hair, style, fine, distant = false) {
       }
       path.push([...p, r * w]);
     }
-    sweep(g, path, tint(hair, rand(0.768, 1.824)), fine ? 10 : 5, fine ? 6 : 4, 0.753);
-    if (fine) {
-      const lit = path.map(([x, y, z, r]) => [x * 1.064, y * 1.024, z * 1.047, 0.04 + r * 0.107]);
-      sweep(g, lit, tint(hair, rand(1.62, 2.39)), 10, 4, 0.41);
-    }
+    sweep(g, path, tint(hair, rand(0.768, 1.824)), 5, 4, 0.753);
   }
   // Swept fringe, short temples and a few fine flyaway ends.
   for (const s of [-1, 1]) {
-    const n = fine ? 11 : 6,
+    const n = 6,
       part = side ? 0.5 : tied ? -0.22 : bob ? 0.045 : -0.29;
     for (let k = 0; k < n; k++) {
       const q = k / (n - 1);
@@ -412,17 +459,7 @@ function haircut(g, hair, style, fine, distant = false) {
         [x, drop + 21, z - 1, 0.773 * r],
         [x - s * rand(5, 16), drop, z - rand(1, 7), 0.12],
       ];
-      sweep(g, path, tint(hair, rand(1.04, 1.82)), fine ? 15 : 7, fine ? 7 : 5, 0.672);
-      if (fine)
-        for (let j = 0; j < 2; j++) {
-          const lit = path.map(([x, y, z, w]) => [
-            x + (j - 1) * 3.71,
-            y + w * 0.323,
-            z - w * 0.619 - 0.12,
-            0.013 + w * 0.048,
-          ]);
-          sweep(g, lit, tint(hair, rand(1.66, 2.43)), 12, 4);
-        }
+      sweep(g, path, tint(hair, rand(1.04, 1.82)), 7, 5, 0.672);
     }
     sweep(
       g,
@@ -508,15 +545,20 @@ function spectacles(g) {
 const complexion = new T.MeshPhongMaterial({ vertexColors: true, specular: 0x1d1918, shininess: 24 });
 export function makeHead(head, skin, hair, style, fine, seed) {
   return withSeed(seed, () => {
-    const slim = fine ? 0.046 : [0.072, 0.105, 0.015, 0.153][style];
+    const shape = { player: fine, taper: [0.072, 0.105, 0.015, 0.153][style] };
     const sculpted = group(head);
     sculpted.scale.setScalar(0.001);
-    sculpt(sculpted, skin, slim, fine);
-    profile(sculpted, skin, hair, slim, fine);
-    const look = eyes(sculpted, skin, hair, slim, fine);
+    sculpt(sculpted, skin, shape, fine);
+    profile(sculpted, skin, hair, shape, fine);
+    const look = eyes(sculpted, skin, hair, shape, fine);
     sculpted.remove(look);
-    haircut(sculpted, hair, style, fine);
-    if (style === 2 || style === 3) spectacles(sculpted);
+    if (fine) {
+      cropHair(sculpted, hair, sweep);
+      wireGlasses(sculpted, sweep);
+    } else {
+      haircut(sculpted, hair, style);
+      if (style === 2 || style === 3) spectacles(sculpted);
+    }
     bake(head);
     if (fine) head.children[0].material = complexion;
     const socket = group(head);
@@ -533,7 +575,7 @@ export function makeHead(head, skin, hair, style, fine, seed) {
       mm.scale.setScalar(0.001);
       ball(mm, 0, 1, 0, 76, 112, 93, skin, 12);
       for (const side of [-1, 1]) ball(mm, 33 * side, -6, -84, 14, 5, 4, hair, 6);
-      haircut(mm, hair, style, false, true);
+      haircut(mm, hair, style, true);
       bake(far);
       levels.addLevel(near, 0).addLevel(far, 16, 0.09);
       head.add(levels);

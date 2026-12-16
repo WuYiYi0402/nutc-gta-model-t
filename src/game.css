@@ -2454,3 +2454,37 @@ body:not(:has(#boot)) #keys > div { animation: settle 7s both; }
   background: #fff;
   box-shadow: 0 0 3px #000;
 }
+
+/* In-world activities */
+#dayHud {position:fixed;inset:0;pointer-events:none;background:linear-gradient(#05112466,transparent 28%,transparent 68%,#06112077)}
+#dayCard {margin:calc(14px + env(safe-area-inset-top)) auto 0;padding:13px 20px;width:fit-content;max-width:92%;text-align:center;border:1px solid #ffffff45;border-radius:16px;background:#081827df;box-shadow:0 6px 18px #0818273b}
+#dayCard b,#dayDetail {display:block}
+#dayCard b {font-size:18px;letter-spacing:.06em;color:#ffe087}
+#dayDetail {font-size:14px;line-height:1.6;color:#edf4ff;margin-top:3px}
+#dayButtons {position:absolute;bottom:calc(23px + env(safe-area-inset-bottom));left:4%;width:92%;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#dayButtons button,#basket {pointer-events:auto;min-height:46px;border-radius:13px;padding:8px 15px;border:1px solid #ffffff54;background:#0d2039ed;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+#dayButtons button:first-child:not([data-key="Escape"]) {background:#ffd154;color:#122132}
+#dayButtons kbd {color:#fff;background:#152031}
+#basket {position:absolute;left:var(--pad);top:calc(var(--pad) + 58px);font-size:14px;background:#0c5249ed}
+#hud:has(#quest:not([hidden])) #basket {top:calc(var(--pad) + 146px)}
+#lifePane[data-kind="seats"] {width:min(780px,96vw)}
+#lifeContent .frontDesk {background:#145b51;color:#bff7df;text-align:center;padding:7px;border-radius:6px;margin:10px auto;width:65%}
+#lifeContent .seatGrid {overflow:auto;max-height:48dvh;touch-action:pan-x pan-y;scrollbar-width:thin}
+#lifeContent .seatGrid>div {display:flex;gap:5px;margin:auto;justify-content:center;min-width:max-content;padding:3px 5px}
+#lifeContent .seatGrid button {flex:0 0 37px;padding:5px 2px;min-height:35px;border-radius:5px;border-bottom:4px solid #6086bb;font-size:14px;width:auto}
+#lifeContent .seatGrid .pc {border-color:#6beacd;background:#13514f}
+#lifeContent .seatGrid button:hover {background:var(--gold);color:#071622}
+#lifeContent textarea {width:100%;min-height:160px;resize:vertical;user-select:text;-webkit-user-select:text;touch-action:auto;font:inherit;line-height:1.6;padding:14px;border:0;border-radius:10px;margin-bottom:13px}
+@media(pointer:coarse){#dayButtons kbd {display:none}}
+@media(max-width:550px){#dayButtons button{font-size:14px;padding:8px 13px}#dayDetail{font-size:12px}#basket{font-size:12px;padding:7px;min-height:38px}}
+#vehicleAction {
+  position:absolute; bottom:calc(var(--pad) + clamp(149px,13.7vw,245px) + 15px);
+  left:calc(var(--pad) + 122px); border-radius:24px; padding:11px 15px;
+  color:#f8fffa; background:#0b2535ed; border:1px solid #86dfce91;
+  pointer-events:auto; font-size:14px; font-weight:700; box-shadow:0 3px 15px #10263645;
+}
+#vehicleAction kbd { margin-right:8px; color:#78f6d2; }
+@media(pointer:coarse), (max-width:700px){
+  #vehicleAction { left:var(--pad); bottom:calc(var(--pad) + 136px); min-height:46px; padding:10px 13px; }
+  #vehicleAction kbd { display:none; }
+}

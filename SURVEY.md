@@ -197,7 +197,7 @@
 | --- | --- | --- |
 | 校門與路口 | 以[國土測繪中心圖資](https://maps.nlsc.gov.tw/S09SOA/pro/Wmts_ajax_main.jsp)上標有 2024 年的正射影像和電子地圖對照。近正門兩條行穿線中心在模型 X 約 −17.6、4.4 公尺，育才街口中線約 −10.2 公尺。兩側保留分隔島缺口。 | 這些是模型座標。車道寬、坡道、標線、號誌位置及顯示內容為推估，沒有模擬車流或號誌週期。 |
 | 育才街口轉角 | [聯成電腦三民分校](https://www.lccnet.com.tw/lccnet/course/location/8)列三民路三段 112 號 5 樓。[學務處商家照片第 2 頁](https://student.nutc.edu.tw/var/file/20/1020/img/2298/157789034.pdf#page=2)可見仁愛眼鏡。[12 樓交易紀錄](https://mygov.tw/opendata/city/%E8%87%BA%E4%B8%AD%E5%B8%82/%E5%8C%97%E5%8D%80/RPWNMLQJLHIGFBB97DA)用於估計上品大廈高度。鄰近的 New Balance 參照[校方實習單位資料](https://cscin.nutc.edu.tw/Job/UnitDetailView/4fb29f84-207e-4833-b49f-ef48e719c99f)。 | 建物以 12 層表現，實際頂層、樓高、轉角尺寸、窗數與不同店面分界未經測量。 |
-| 114 至 122 號一帶 | [晶碩光學門市資料](https://www.best-ophthalmology.com/item/12020/c085827.html)與[校方商家照片第 1 頁](https://student.nutc.edu.tw/var/file/20/1020/img/2298/157789034.pdf#page=1)用於安排晶碩、新育才門市和美術社。校方簡報將店名寫作「得輝美術」，招牌按[經濟部商業登記](https://findbiz.nat.gov.tw/fts/business/00036929/81700000000000130444)採用「得暉美術社」。[聯卡中心資料第 93 頁](https://www.nccc.com.tw/wps/wcm/connect/60b98118-01a3-4523-ade7-497763c60e75/%E5%B0%8F%E9%A1%8D%E6%94%AF%E4%BB%98%E5%B9%B3%E5%8F%B0%E9%80%9A%E8%B7%AF%E5%90%8D%E5%96%AE%E4%B8%8B%E8%BC%89%28%E6%88%AA%E8%87%B3115%E5%B9%B44%E6%9C%8830%E6%97%A5%29.pdf?CACHE=NONE&CVID=pTRY1oi&ContentCache=NONE&MOD=AJPERES#page=93)用來定位漢堡王。 | 顏色和招牌重繪，店家資料可能跨年度，不能確認目前仍營業或陳設相同。商店內沒有可進入的房間。 |
+| 114 至 122 號一帶 | [晶碩光學門市資料](https://www.best-ophthalmology.com/item/12020/c085827.html)與[校方商家照片第 1 頁](https://student.nutc.edu.tw/var/file/20/1020/img/2298/157789034.pdf#page=1)用於安排晶碩、新育才門市和美術社。校方簡報將店名寫作「得輝美術」，招牌按[經濟部商業登記](https://findbiz.nat.gov.tw/fts/business/00036929/81700000000000130444)採用「得暉美術社」。[聯卡中心資料第 93 頁](https://www.nccc.com.tw/wps/wcm/connect/60b98118-01a3-4523-ade7-497763c60e75/%E5%B0%8F%E9%A1%8D%E6%94%AF%E4%BB%98%E5%B9%B3%E5%8F%B0%E9%80%9A%E8%B7%AF%E5%90%8D%E5%96%AE%E4%B8%8B%E8%BC%89%28%E6%88%AA%E8%87%B3115%E5%B9%B44%E6%9C%8830%E6%97%A5%29.pdf?CACHE=NONE&CVID=pTRY1oi&ContentCache=NONE&MOD=AJPERES#page=93)用來定位漢堡王。 | 顏色和招牌重繪，店家資料可能跨年度，不能確認目前仍營業或陳設相同。新育才門市可入內購物，其餘店面以外觀為主。 |
 | 候車亭及三民路 | 依[公車站街景照片第 21 頁](https://resource.iyp.tw/static.iyp.tw/40125/files/ddc5bd04-4a74-4c13-83d9-a2c6b09a9fa9.pdf#page=21)推估棚頂、站名、路線看板、鋪面和路面停靠區文字。新版校側有棚，商家側為直立站牌。 | 公車外觀、位置、班次看板、機車和人行道樹列為場景示意，不供查詢實際班次。 |
 
 三民路對街共用 37 段立面表現約 408 公尺的街廓。區段按美術模型切分，與店家或門牌數無關。未確認店名的多數位置只做遮陽棚、無字招牌、鐵門和櫥窗。當時只可進入育才街口，現已延長至一中街口。其餘環校道路仍有示意街廓。這一版沒有對全區進行逐棟攝影測量。
@@ -335,3 +335,10 @@
 - 遊戲與 GLB 來自同一份校園模型。若更新幾何，請同時執行 README 所列的建置、測試與匯出流程。
 
 - `src/specialRooms.js` 建立專用家具與教學設備，`src/lanes.js` 提供場景和地圖共用的路線，`src/paths.js` 製作鋪面與附屬設施。`tools/check-lanes.mjs` 檢查道路中心、指定教室搜尋與白板存檔。
+
+
+### 新育才門市的外觀與店內配置
+
+依[臺中科大商家照片第 1 頁](https://student.nutc.edu.tw/var/file/20/1020/img/2298/157789034.pdf#page=1)和[三民路校門對街街景](https://www.google.com/maps/@24.149983,120.6841717,0a,73.7y,111h,94t/data=!3m4!1e1!3m2!1sZt7MPF5aLZppOQaBqWoK9w!2e0?source=apiv3)調整三民路三段 116 號的橫招、騎樓與門面比例。不同年份的照片可能有差異。原始影像未用作遊戲貼圖。
+
+店內缺少可核對的平面圖，兩排貨架、玻璃冷藏櫃、咖啡機、服務機、收銀台與燈具均為遊戲推估。包裝、海報、價卡由程式繪製。六種可拿取的商品使用遊戲點數，其餘商品與設備為場景陳設。動態拉門、商品、排隊及刷讀畫面由 HTML 執行。舊的靜態校園模型與街景對照圖不含這次更新。
