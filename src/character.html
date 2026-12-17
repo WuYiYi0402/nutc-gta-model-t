@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>角色展示 · NUTC DRIVE</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#142738;--sun:#ffbc39;--g:clamp(22px,4.3vw,84px);color:var(--navy);font:600 15px system-ui,"PingFang TC",sans-serif}
+html,body{height:100%}body{margin:0;overflow:hidden;background:radial-gradient(ellipse 64% 95% at 51% 40%,#fffaf0 0%,#eaeae1 52%,#c9d5d3 100%)}
+button,a{font:inherit;color:inherit;cursor:pointer;border:none;background:transparent;text-decoration:none;touch-action:manipulation}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #017884;outline-offset:3px}
+button:hover,a:hover{filter:brightness(1.08)}
+#stage{position:fixed;inset:0;display:block;touch-action:none;cursor:grab;width:100%;height:100%}#stage:active{cursor:grabbing}
+header{position:fixed;top:max(26px,env(safe-area-inset-top));left:var(--g);right:var(--g);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+a{pointer-events:auto;background:var(--navy);color:white;padding:13px 20px;border-radius:30px;display:flex;gap:16px;align-items:center}
+svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+b{font:italic 1000 clamp(19px,2vw,32px)/1 Arial,sans-serif;letter-spacing:-.065em;display:flex;align-items:center}
+b:before{content:"";width:.33em;height:.79em;background:#efa716;transform:skew(-15deg);margin-right:.38em;box-shadow:-.19em 0 0 -.048em var(--navy)}
+aside{position:fixed;left:var(--g);top:39%;transform:translateY(-50%)}
+small{font:800 12px Arial;letter-spacing:.19em;color:#45605e}
+h1{font-size:clamp(30px,3.45vw,64px);letter-spacing:-.055em;line-height:1.13;margin:15px 0 31px}
+#cast{display:flex;gap:12px}
+#cast button{border-radius:50%;padding:0;width:clamp(44px,4.15vw,76px);aspect-ratio:1;background:#c8d5d3;overflow:hidden;border:2px solid #ffffffa6}
+#cast button[aria-pressed=true]{outline:2px solid var(--navy);outline-offset:2px;background:#ffd266}
+#cast canvas{width:100%;display:block}
+#views{position:fixed;right:var(--g);top:43%;transform:translateY(-50%);display:grid;gap:6px}
+#views button{display:flex;gap:10px;align-items:center;border:1px solid transparent;border-radius:24px;padding:12px 17px;color:#536162}
+#views button[aria-pressed=true],#views button:hover{color:var(--navy);background:#ffffffa8;border-color:#ffffffcf}
+footer{position:fixed;left:var(--g);right:var(--g);bottom:max(32px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+footer>*,#actions button{pointer-events:auto}
+#actions{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:3px;background:var(--navy);color:#fff;padding:6px;border-radius:36px;box-shadow:0 12px 24px #243f4418}
+#actions button{min-width:76px;padding:12px 14px;border-radius:28px;white-space:nowrap}
+#actions button[aria-pressed=true]{background:var(--sun);color:var(--navy)}
+#motion{display:flex;gap:10px}
+#motion button{background:#ffffffa6;width:48px;height:48px;display:grid;place-items:center;border-radius:50%}
+#motion button[aria-pressed=true]{background:var(--sun)}.hidden{display:none}
+#hint{font-size:13px;color:#425456;letter-spacing:.02em;display:flex;align-items:center;gap:8px;pointer-events:none}
+#hint svg{width:24px}
+#fail{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:white;padding:30px;border-radius:15px}
+@media (max-width:950px){
+ #cast{display:grid;grid-template-columns:repeat(2,44px)}#hint{visibility:hidden}
+ #views button{padding:12px}aside{top:36%}h1{font-size:26px}
+}
+@media (max-width:710px){
+ :root{--g:18px;font-size:14px}
+ header{top:max(16px,env(safe-area-inset-top))}a{padding:10px 14px;gap:8px}b{margin-left:5px}
+ aside{top:max(75px,calc(env(safe-area-inset-top) + 58px));transform:none;display:flex;align-items:center;justify-content:space-between;right:var(--g)}
+ h1{margin:4px 0;font-size:24px} small{font-size:10px}#cast{display:flex;gap:8px}#cast button{width:clamp(34px,10vw,44px)}
+ #views{transform:none;display:flex;right:auto;left:var(--g);top:auto;bottom:max(90px,calc(80px + env(safe-area-inset-bottom)));gap:0}
+ #views{background:#f5f7f3ed;border-radius:25px;padding:2px}#views button{padding:10px 8px;gap:5px}#views button[aria-pressed=true]{color:white;background:var(--navy);border-color:var(--navy)}#views svg{width:16px}
+ footer{bottom:max(14px,env(safe-area-inset-bottom));height:54px;justify-content:center}
+ #hint{display:none}#actions{width:100%;max-width:390px;justify-content:space-between}#actions button{min-width:0;flex:1;padding:10px 5px}
+ #motion{position:absolute;right:0;bottom:calc(100% + 20px);gap:6px}#motion button{width:40px;height:40px}
+}
+@media(max-width:365px){#views button{padding:9px 6px}#views svg{display:none}#motion button{height:36px;width:36px}}
+@media(max-height:560px) and (orientation:landscape){
+ :root{--g:18px;font-size:13px}header{top:10px}a{padding:8px 14px}aside{top:48%;display:block;right:auto;transform:translateY(-50%)}h1{font-size:21px;margin:5px 0 14px}#cast{display:grid;grid-template-columns:repeat(2,40px)}#cast button{width:39px}
+ #views{display:grid;right:var(--g);left:auto;bottom:auto;top:25%;transform:none;background:transparent}#views button{padding:8px}
+ footer{bottom:10px;height:43px}#motion{position:absolute;right:0;bottom:0}#motion button{height:40px;width:40px}
+ #actions{width:auto;padding:4px}#actions button{min-width:64px;padding:8px 10px}
+}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="拖曳旋轉人物，滾輪或雙指縮放，也可用方向鍵和加減鍵" tabindex="0"></canvas>
+<header><b>NUTC DRIVE</b><a href="index.html">進入校園<svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></header>
+<aside><div><small id="number"></small><h1 aria-live="polite"></h1></div><div id="cast" role="group" aria-label="選擇角色"></div></aside>
+<div id="views" role="group" aria-label="鏡頭">
+<button><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>近看</button>
+<button><svg viewBox="0 0 24 24"><path d="M7 3H3v4m14-4h4v4M7 21H3v-4m14 4h4v-4M12 6v12"/></svg>全身</button>
+<button><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 15-3l1 3m0-6v6h-6M20 14a8 8 0 0 1-15 3l-1-3m0 6v-6h6"/></svg>背面</button>
+</div>
+<footer>
+<div id="hint"><svg viewBox="0 0 24 24"><path d="M2 12h20M7 7l-5 5 5 5m10-10 5 5-5 5"/></svg>拖曳旋轉　滾輪縮放</div>
+<div id="actions" role="group" aria-label="動作"><button>待機</button><button>走路</button><button>跑步</button><button>騎車</button></div>
+<div id="motion">
+<button id="spin" title="自動旋轉" aria-label="自動旋轉" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M16 8c4 .8 6 2.1 6 4 0 3-4 5-10 5S2 15 2 12s4-5 10-5m-3-3 3 3-3 3"/></svg></button>
+<button id="pause" title="暫停動作" aria-label="暫停動作" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14" stroke-width="4"/></svg><svg class="hidden" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></svg></button>
+</div>
+</footer>
+<div id="fail" hidden>請用支援 WebGL 2 的瀏覽器開啟。</div>
+<script>
+if (document.getElementById('stage').getContext('webgl2', {antialias:true,alpha:true})) {
+  /*PREVIEW*/
+} else {
+  document.getElementById('fail').hidden=false;
+}
+</script>
+</body>
+</html>

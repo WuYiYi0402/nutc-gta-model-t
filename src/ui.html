@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101923">
+<title>臺中科大・三民校區 | NUTC DRIVE</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+ <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.45 1.45m11.3 11.3 1.45 1.45m0-14.2-1.45 1.45m-11.3 11.3L4.9 19.1"/></symbol>
+ <symbol id="moon" viewBox="0 0 24 24"><path d="M20.9 14a9 9 0 0 1-11-11A9.3 9.3 0 1 0 20.9 14Z"/></symbol>
+ <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+ <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+ <symbol id="map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+ <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+ <symbol id="diamond" viewBox="0 0 24 24"><path d="m12 2 10 10-10 10L2 12Z"/><path fill="currentColor" stroke="none" d="m12 8 4 4-4 4-4-4Z"/></symbol>
+ <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0c6-5 9 5 15 0v10c-7 5-9-5-15 0"/></symbol>
+ <symbol id="car" viewBox="0 0 24 24"><path d="M3 17v-5l2-2 2-5h10l2 5 2 2v5H3ZM5 17v2m14-2v2M5 10h14M6 14h2m8 0h2"/></symbol>
+</defs>
+</svg>
+<canvas id="world" tabindex="0" aria-label="三民校區 3D 遊戲"></canvas>
+<div id="hud">
+ <header>
+  <div class="topactions statusBar">
+   <button id="clock" title="切換時段 (T)" aria-label="切換時段"><svg><use href="#sun"/></svg><b>15:30</b></button>
+   <button id="audio" title="開啟音效 (B)" aria-label="開啟音效"><svg><use href="#mute"/></svg></button>
+  </div>
+  <div class="topactions">
+   <button id="garage" title="校園車庫 (K)" aria-label="校園車庫 (K)"><svg><use href="#car"/></svg></button>
+   <button id="phone" title="校園手機 (N)" aria-label="開啟校園手機"><svg viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10 18.5h4"/></svg></button>
+   <button id="activities" title="校園活動 (J)" aria-label="校園活動 (J)"><svg viewBox="0 0 24 24"><path d="M9 6 15 6Q21 4 22 17Q22 22 16 16H8Q2 22 2 17Q3 4 9 6Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2-2h.1"/></svg></button>
+   <button id="snap" title="拍照 (P)" aria-label="拍照 (P)"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+   <button id="menu" title="暫停與操作說明 (Esc)" aria-label="暫停與操作說明"><svg><use href="#pause"/></svg></button>
+  </div>
+ </header>
+ <button hidden id="quest" aria-label="查看導航" title="查看導航 (M)">
+  <div><svg><use href="#diamond"/></svg><b id="questName">校園巡禮</b><span id="count">0 / 5</span></div>
+  <div><span id="dest">前往花園廣場</span><strong id="metres">83 m</strong></div>
+ </button>
+ <button id="vehicleAction" hidden><kbd>X</kbd><span id="vehicleLabel"></span></button>
+ <button id="basket" hidden></button>
+ <button hidden id="nearby"><kbd>Q</kbd><span></span></button>
+ <button id="tripStatus" hidden></button>
+ <div id="reply" role="status" hidden></div>
+ <button hidden id="errand"></button>
+ <div id="boost" hidden></div>
+ <div id="marker" hidden><svg><use href="#diamond"/></svg></div>
+ <button id="ride" hidden><kbd>F</kbd>上車</button>
+ <button id="lift" hidden><kbd>E</kbd> <span id="liftLabel">中商大樓電梯</span></button>
+ <div id="radar">
+  <button id="mini" aria-label="展開地圖" title="展開地圖 (M)"><canvas id="compass" width="440" height="440"></canvas></button>
+  <div class="place"><svg><use href="#pin"/></svg><div><b id="location">三民路正門</b><span id="locEn">SANMIN GATE</span></div></div>
+ </div>
+ <div id="speed" hidden><span id="gear">D</span><b id="km">0</b><small>km/h</small><div><i></i></div></div>
+ <div id="keys"></div>
+ <div id="lookDot" hidden></div>
+ <div id="arrival" hidden><small>TAICHUNG　/　NORTH DISTRICT</small><strong>三民校區</strong></div>
+ <div id="touch">
+  <div id="pad"><div></div></div>
+  <button id="horn" hidden>鳴笛</button>
+  <button id="fast">跑</button>
+  <button id="jump">跳</button>
+  <button id="enter">上車</button>
+ </div>
+ <div id="chrono" hidden></div>
+ <div id="toast" role="status"></div>
+</div>
+<div id="dayHud" hidden>
+ <div id="dayCard"><b id="dayTitle"></b><span id="dayDetail" role="status"></span></div>
+ <div id="dayButtons"></div>
+</div>
+<div role="region" id="busHud" aria-label="三民路公車" hidden>
+ <div id="busBoard">
+  <div class="busHeader"><b>6</b><strong id="busHeading"></strong><small id="busMeta">Model T・模擬</small></div>
+  <div class="busNext" aria-live="polite"><span id="busPhase"></span><b id="busStop"></b></div>
+  <div id="busRoute"><span></span><span></span><span></span></div>
+ </div>
+ <div id="busTools">
+   <button id="busSound" title="音效 (B)">開音效</button>
+   <button id="busChair" title="輪椅下車鈴 (V)" hidden>輪椅下車鈴</button>
+   <button id="busTurn" title="轉向車門 (R)" hidden>看後門</button>
+   <button id="busSeat" title="在身旁空位坐下或起身 (E)" hidden></button>
+   <button id="busView" title="切換視角 (C)"></button>
+   <button id="busFast" title="快轉 (X)"></button>
+   <button id="busCancel" title="取消候車或暫停 (Esc)"></button>
+ </div>
+ <button id="busGrip" title="抓住或放開吊環 (G)" hidden>抓吊環</button>
+ <div id="busPad" aria-label="車廂移動搖桿" hidden><div></div></div>
+ <div id="busTicket"><div id="busInfo"></div><button id="busAction"></button></div>
+</div>
+<div id="activityHud" hidden>
+  <div id="scorePanel"><small id="gameName"></small><strong id="points"></strong><div id="tries"></div></div>
+  <div id="sessionKeys"><button id="gameTime">切換時段　T</button><button id="gamePhoto">拍照　P</button><button id="goBack">離開　Esc</button></div>
+  <div id="meter">
+   <strong id="verdict" aria-live="polite"></strong>
+   <div id="power"><div id="target"></div><i></i></div>
+   <div id="catchKeys" hidden><button data-lane="-1">左　A</button><button data-lane="0">中　S</button><button data-lane="1">右　D</button></div>
+   <button id="perform"></button>
+  </div>
+</div>
+<div id="flash"></div>
+<div id="orbit" hidden>
+  <div class="orbitTitle"><small>NUTC &nbsp; / &nbsp; 3D</small><b>三民校區鳥瞰</b></div>
+  <div><select id="vantage" aria-label="鳥瞰位置"><option>0　全校</option><option>1　花園廣場</option><option>2　昌明樓</option><option>3　中商大樓</option><option>4　田徑場</option><option>5　三民路口</option></select><button id="near" aria-label="放大">＋</button><button id="away" aria-label="縮小">−</button><button id="back">返回遊戲</button></div>
+  <span>拖曳旋轉　捲動縮放　WASD 平移</span>
+</div>
+<div id="modal" hidden>
+
+ <section id="handset" hidden aria-label="校園手機">
+   <div class="phoneTop">
+    <time id="phoneTime"></time><i></i><svg viewBox="0 0 46 16"><path d="M2 13v-2m4 2V8m4 5V5m4 8V2M44 7v2" stroke-width="2.5"/><rect x="21" y="3" width="20" height="10" rx="2"/><path d="M25 8h10" stroke-width="5"/></svg>
+   </div>
+   <div class="phoneHead"><button id="phoneBack" aria-label="手機首頁"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><div><small id="phoneCategory"></small><h1 id="phoneTitle"></h1></div>
+   <button class="close" id="phoneClose" aria-label="收起手機"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+   <div id="phoneScreen"></div>
+   <button class="close" id="phoneSwipe" aria-label="回到遊戲"><i></i></button>
+ </section>
+ <section id="lifePane" hidden>
+  <div class="head"><div><small id="category"></small><h1 id="lifeTitle"></h1></div><button class="close" aria-label="關閉互動"><svg><use href="#x"/></svg></button></div>
+  <div id="lifeContent"></div>
+ </section>
+ <section id="chalkPane" hidden>
+   <div class="head"><div><small>CHALKBOARD　 /　 CLASSROOM</small><h1 id="boardRoom">教室黑板</h1></div><button class="close" aria-label="取消書寫"><svg><use href="#x"/></svg></button></div>
+   <canvas id="drawing" aria-label="用滑鼠或手指在黑板上書寫"></canvas>
+   <div id="tools"><button aria-label="白色粉筆" style="--chalk:#fffef2"></button><button aria-label="黃色粉筆" style="--chalk:#ffe474"></button><button aria-label="粉紅粉筆" style="--chalk:#ffabb0"></button><button aria-label="藍色粉筆" style="--chalk:#94e2ff"></button><button id="eraser">板擦</button><button id="undo">復原</button><button id="clearBoard">清空</button><button id="keepBoard">寫到黑板上</button></div>
+   <footer>拖曳書寫。每間教室分開儲存，只有這台裝置看得到。</footer>
+ </section>
+ <section id="directory" hidden>
+  <div class="head"><div><small>SANMIN　 /　 INTERIORS</small><h1>室內導覽</h1></div><button class="close" aria-label="關閉室內導覽"><svg><use href="#x"/></svg></button></div>
+  <div class="lookup"><select id="area" aria-label="校舍"><option value="">全部校舍</option></select><input autocomplete="off" id="find" type="search" placeholder="搜尋門牌或空間，例如 6602、音樂廳" aria-label="搜尋教室"></div>
+  <div id="places"></div>
+  <footer>點選樓層或門牌前往。進入後按 E 可選樓。室內尺寸、家具及部分配置為推估。</footer>
+ </section>
+ <section id="liftPane" hidden>
+   <div class="head"><div><small id="liftHeading">ZHONGSHANG　/　ELEVATOR</small><h1 id="liftTitle">中商大樓</h1></div><button class="close" aria-label="關閉樓層選單"><svg><use href="#x"/></svg></button></div>
+   <div id="floors"></div>
+   <footer id="liftTip">樓層配置參照校方平面圖，室內陳設為示意。</footer>
+ </section>
+ <section id="breakPane" hidden><h1>活動已暫停</h1><button class="main close">繼續活動</button></section>
+ <section id="pausePane" hidden>
+  <div class="head"><div><small>NUTC &nbsp; / &nbsp; SANMIN</small><h1>遊戲暫停</h1></div><button class="close" aria-label="繼續遊戲"><svg><use href="#x"/></svg></button></div>
+  <button class="main close">繼續探索</button>
+  <button id="returnPoint" hidden>回到上次位置</button>
+  <details id="controls"><summary>操作說明</summary>
+  <div class="guide">
+   <div><span>移動 ／ 駕駛</span><kbd>W A S D</kbd></div>
+   <div><span>環顧四周</span><kbd>拖曳滑鼠</kbd></div>
+   <div><span>奔跑</span><kbd>Shift</kbd></div>
+   <div><span>跳躍 ／ 手煞車</span><kbd>空白鍵</kbd></div>
+   <div><span>上車 ／ 下車</span><kbd>F</kbd></div>
+   <div><span>切換視角</span><kbd>C</kbd></div>
+   <div><span>室內導覽</span><kbd>G</kbd></div><div><span>選樓</span><kbd>E</kbd></div><div><span>地圖與導航</span><kbd>M</kbd></div>
+   <div><span>校園活動</span><kbd>J</kbd></div><div><span>附近互動</span><kbd>Q</kbd></div><div><span>拍照</span><kbd>P</kbd></div>
+   <div><span>手機 ／ 點餐</span><kbd>N</kbd></div>
+   <div><span>回到正門</span><kbd>R</kbd></div>
+   <div><span>切換時段</span><kbd>T</kbd></div>
+   <div><span>隱藏介面</span><kbd>H</kbd></div>
+   <div><span>車門／安全帽／腳架</span><kbd>X</kbd></div><div><span>車庫</span><kbd>K</kbd></div><div><span>音效</span><kbd>B</kbd></div>
+   <div><span>滑鼠自由環視</span><kbd>L</kbd></div><div><span>全螢幕</span><kbd>Alt + Enter</kbd></div>
+  </div></details>
+  <div class="options"><button id="atlas">地圖導航</button><button id="birds">校園鳥瞰</button><button id="camOpt">視角・跟隨</button><button id="quality">畫質・高</button><button id="fullscreen">全螢幕</button><button id="reset">回到正門</button></div>
+ </section>
+ <section id="mapPane" hidden>
+  <div class="head"><div><small>SANMIN &nbsp; / &nbsp; CAMPUS MAP</small><h1>三民校區</h1></div><button class="close" aria-label="收起地圖"><svg><use href="#x"/></svg></button></div>
+  <div class="mapsplit">
+   <canvas id="mapView" width="1080" height="950" aria-label="校園地圖，點選任意位置設定標記"></canvas>
+   <div id="tour"><h3 id="tourHeading">校園巡禮</h3><div id="stops"></div><p id="routeHint"></p>
+   <button id="trackTour">開始校園巡禮</button><button id="returnRoute">清除導航</button>
+   <select id="walkTo" aria-label="步行導航"><option value="">步行導航到…</option></select>
+   <select id="visit" aria-label="快速前往校舍與站牌"><option value="">快速前往校舍與站牌</option></select>
+   <button id="rooms">室內導覽　G</button><button id="fromMap">3D 鳥瞰</button><button id="restart">重玩校園巡禮</button><button id="race">環校計時賽</button><p id="record"></p></div>
+  </div>
+  <footer><span id="mapTip">點選地圖設定標記</span><span class="muted">遊戲場景示意圖</span></footer>
+ </section>
+</div>
+<div id="recovery" role="status" hidden><span></span><button class="main" hidden>從校門重新開始</button></div>
+<div id="boot" role="status"><div class="wordmark"><i></i><i></i><i></i>NUTC</div><span>正在載入三民校區…</span></div>
+<script>/*GAME*/</script>
+</body>
+</html>
